@@ -169,7 +169,7 @@ fn stamp() -> Stamp {
 }
 
 /// Windows' own Screenshots folder (Pictures\Screenshots, where Win+PrtScn saves), wherever it was moved to.
-fn screenshots_dir() -> Option<PathBuf> {
+pub(crate) fn screenshots_dir() -> Option<PathBuf> {
     unsafe {
         let p = SHGetKnownFolderPath(&FOLDERID_Screenshots, KF_FLAG_CREATE, None).ok()?;
         let dir = p.to_string().ok().map(PathBuf::from);

@@ -68,7 +68,7 @@ export function noticePop(n: Notice, max: number) {
         n.source === "windows" && appOpens(n.appId)
           ? (e) => {
               e.stopPropagation();
-              void noticeSource.openApp(n.appId).then((opened) => {
+              void noticeSource.openApp(n.appId, n.at).then((opened) => {
                 if (!opened) openOn("notices");
               });
               dismissPop();

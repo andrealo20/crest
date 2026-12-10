@@ -405,7 +405,7 @@ unsafe fn read(app: &AppRef) -> Vec<(&'static str, String, Vec<Entry>)> {
 }
 
 /// Opens a file with its packaged app, through Windows' own activation.
-unsafe fn activate_for_file(app_id: &str, path: &str) -> Option<()> {
+pub(crate) unsafe fn activate_for_file(app_id: &str, path: &str) -> Option<()> {
     let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(path), None).ok()?;
     let items: IShellItemArray = SHCreateShellItemArrayFromShellItem(&item).ok()?;
     let manager: IApplicationActivationManager = CoCreateInstance(&ApplicationActivationManager, None, CLSCTX_INPROC_SERVER).ok()?;

@@ -2011,8 +2011,11 @@ export const noticeSource = {
   pickSound: (): Promise<string | null> => (isNative && !noWinApis ? invoke<string | null>("notices_sound_pick") : Promise.resolve(null)),
   /** The kept sound file's bytes; rejects with "none" when there is no copy. */
   readSound: (): Promise<ArrayBuffer> => (isNative && !noWinApis ? invoke<ArrayBuffer>("notices_sound_read") : Promise.reject(new Error("none"))),
-  /** Opens the app a Windows notice came from, on its start page; false when Windows has no app by that id (a system notification, a tray icon's balloon). */
-  openApp: (appId: string): Promise<boolean> => (isNative ? invoke("notices_open_app", { appId }).then(() => true, () => false) : Promise.resolve(true)),
+  /**
+   * Opens the app a Windows notice came from, on its start page; false when Windows has no app by that id (a system notification, a tray icon's balloon).
+   * With the notice's time, Snipping Tool opens on the capture taken with it (issue #198).
+   */
+  openApp: (appId: string, at?: number): Promise<boolean> => (isNative ? invoke("notices_open_app", { appId, at }).then(() => true, () => false) : Promise.resolve(true)),
   /** An app's icon by its AppUserModelID as a PNG data URL, for the bar's Unread widget; null where Windows has none, on a Mac and in the browser. */
   icon: (appId: string): Promise<string | null> => (isNative && !noWinApis ? invoke<string | null>("notices_icon", { appId }).catch(() => null) : Promise.resolve(null)),
   /** A notice's one-time code on the clipboard, kept out of every clipboard history and emptied after 30 s unless something else was copied (the Vault's way). The browser has only the plain clipboard. */

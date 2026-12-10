@@ -9,6 +9,7 @@
 //! `notices://in`; rules, quiet hours and history live in the frontend.
 
 use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -599,11 +600,26 @@ pub fn notices_remove_windows(ids: Vec<u32>) {
 /// press the toast itself, so the app opens on its own start page). "no app" when the Start menu's app list does not
 /// have the id (system notifications, a tray icon's balloon, an app removed since): Explorer would open Documents
 /// instead (issue #50), so the caller opens the Notices page.
+/// Two notices open what their toast would (issue #198): Snipping Tool's its capture, Windows Security's its own page
+/// (its id is not in the Start menu's list). `at` is the notice's time.
 #[cfg(windows)]
 #[tauri::command]
-pub async fn notices_open_app(app_id: String) -> Result<(), String> {
+pub async fn notices_open_app(app_id: String, at: Option<u64>) -> Result<(), String> {
     if !valid_app_id(&app_id) {
         return Err("not an app id".into());
+    }
+    if app_id == WINDOWS_SECURITY {
+        return crate::opener().arg("windowsdefender:").spawn().map(|_| ()).map_err(|e| e.to_string());
+    }
+    if let (SNIPPING_TOOL, Some(at)) = (app_id.as_str(), at) {
+        let opened = tauri::async_runtime::spawn_blocking(move || {
+            let file = snip_for(&snips(), at)?.to_string_lossy().into_owned();
+            crate::launcher::on_sta(move || unsafe { crate::taskbar::jumplist::activate_for_file(SNIPPING_TOOL, &file) }).flatten()
+        })
+        .await;
+        if matches!(opened, Ok(Some(()))) {
+            return Ok(());
+        }
     }
     let probe = app_id.clone();
     let listed = tauri::async_runtime::spawn_blocking(move || crate::launcher::on_sta(move || crate::launcher::in_apps_folder(&probe)).unwrap_or(false))
@@ -613,6 +629,37 @@ pub async fn notices_open_app(app_id: String) -> Result<(), String> {
         return Err("no app".into());
     }
     crate::opener().arg(format!("shell:AppsFolder\\{app_id}")).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+const SNIPPING_TOOL: &str = "Microsoft.ScreenSketch_8wekyb3d8bbwe!App";
+#[cfg(windows)]
+const WINDOWS_SECURITY: &str = "Windows.Defender.SecurityCenter";
+
+/// The capture written closest to a notice's time, when one is within 10 s of it; else the app opens on its start page.
+fn snip_for(snips: &[(PathBuf, u64)], at: u64) -> Option<&PathBuf> {
+    snips.iter().filter(|(_, t)| t.abs_diff(at) <= 10_000).min_by_key(|(_, t)| t.abs_diff(at)).map(|(path, _)| path)
+}
+
+/// Where Snipping Tool's captures are: its TempState\Snips when it saves none to disk (its toast opens them from there),
+/// else Windows' Screenshots folder. The pictures in both, with their times in ms.
+#[cfg(windows)]
+fn snips() -> Vec<(PathBuf, u64)> {
+    let temp = std::env::var_os("LOCALAPPDATA").map(|local| PathBuf::from(local).join(r"Packages\Microsoft.ScreenSketch_8wekyb3d8bbwe\TempState\Snips"));
+    [temp, crate::capture::screenshots_dir()]
+        .into_iter()
+        .flatten()
+        .filter_map(|dir| std::fs::read_dir(dir).ok())
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let path = e.path();
+            let picture = path.extension().and_then(|x| x.to_str()).is_some_and(|x| ["png", "jpg", "jpeg"].contains(&x.to_ascii_lowercase().as_str()));
+            let meta = e.metadata().ok().filter(|m| picture && m.is_file())?;
+            let t = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_millis() as u64;
+            Some((path, t))
+        })
+        .collect()
 }
 
 /// An app's icon by its AppUserModelID, for the bar's Unread widget: its Start menu entry's, else the one registered for its
@@ -1101,6 +1148,15 @@ async fn wait_for_answer(pipe: &mut NamedPipeServer, r: notify_wire::Request, as
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_snipping_tool_notice_opens_the_capture_taken_with_it() {
+        let snips = [(PathBuf::from("a.png"), 1_000_000), (PathBuf::from("b.png"), 1_060_000), (PathBuf::from("c.png"), 1_062_000)];
+        assert_eq!(snip_for(&snips, 1_000_400), Some(&PathBuf::from("a.png"))); // an older notice keeps its own capture
+        assert_eq!(snip_for(&snips, 1_061_500), Some(&PathBuf::from("c.png"))); // the closest one
+        assert_eq!(snip_for(&snips, 1_030_000), None); // none near it: the app opens as before
+        assert_eq!(snip_for(&[], 1_000_000), None);
+    }
 
     #[test]
     fn the_count_goes_to_the_bar_only_when_it_changes() {
