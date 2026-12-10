@@ -141,6 +141,10 @@ test("the look's settings are repaired and default to today's bar", () => {
   assert.equal(normalizeTaskbar({ widgetSize: "90" }).widgetSize, 100);
   // The look outlives Glass switched off, so switching it back on brings the same look.
   assert.equal(normalizeTaskbar({ glass: false, glassLook: "plus" }).glassLook, "plus");
+  // The notch's tool bar keeps its own glass unless asked to take Liquid Glass + too (#195).
+  assert.equal(d.plusDock, false);
+  assert.equal(normalizeTaskbar({ plusDock: true }).plusDock, true);
+  assert.equal(normalizeTaskbar({ plusDock: "yes" }).plusDock, false);
 });
 
 test("every fixed item sits in exactly one zone", () => {

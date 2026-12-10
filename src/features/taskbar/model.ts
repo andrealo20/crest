@@ -82,6 +82,8 @@ export interface TaskbarSettings {
   glass: boolean;
   /** Under `glass`, the look of the bar's glass, Crest's or Liquid Glass + (look.ts `barLook`); `glass` alone gates the live copy and its exclusion from captures (contract point 1). */
   glassLook: "crest" | "plus";
+  /** Under Liquid Glass +, the open notch's tool bar takes it too (look.ts dockLook); off, it keeps the notch's glass, drop and lens (#195). */
+  plusDock: boolean;
   clock: { date: boolean; seconds: boolean };
   /** The version of each widget that has more than one, by widget; the clock's date stays in `clock`, the only source for the notch and older copies. */
   variants: Partial<WidgetVariants>;
@@ -182,6 +184,7 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   transparency: 0,
   glass: false,
   glassLook: "crest",
+  plusDock: false,
   clock: { date: true, seconds: false },
   variants: {},
   widgetsSeeded: true,
@@ -346,6 +349,7 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     transparency: within(s.transparency, TRANSPARENCY, d.transparency),
     glass: s.glass === true,
     glassLook: s.glassLook === "plus" ? "plus" : "crest",
+    plusDock: s.plusDock === true,
     clock: { date: clock.date !== false, seconds: clock.seconds === true },
     // A copy older than this rebuilds the settings field by field and drops `variants` at its first save (design 6D): accepted.
     variants: Object.fromEntries(

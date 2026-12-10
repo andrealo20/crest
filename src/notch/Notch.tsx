@@ -48,7 +48,7 @@ import { appDrop, drop, filesDrop, takeDropped } from "../platform/drop";
 import { hoverDelayMs, settings, updateSettings } from "../settings/store";
 import { toolOff } from "../settings/tools";
 import { createStore } from "../lib/store";
-import { barLook } from "../features/taskbar/look";
+import { dockLook } from "../features/taskbar/look";
 import { dragThreshold } from "../features/taskbar/panelModel";
 import { inBox, type Box } from "../features/taskbar/position";
 import { pressDragged, startPress } from "../features/taskbar/window/press";
@@ -291,11 +291,11 @@ export function Notch() {
   // With the closed notch's own glass off, only a status alert shows glass; the session that lingers after it draws nothing. A status alert follows
   // its own switch, the rest of the closed look the closed notch's.
   const glass: GlassMode = !armed ? "off" : closedLook ? (liveAllowed && liveReady && (hud ? themes.glassAlerts : themes.glassLive) ? "shown" : "armed") : allowed && shot.ready ? "shown" : "armed";
-  // The taskbar's Liquid Glass + (look.ts barLook), with the taskbar on and Glass on here, draws the open panel's tool bar its way too:
+  // The taskbar's Liquid Glass + (look.ts dockLook), with the taskbar on, its switch for the tool bar on and Glass on here, draws the open panel's tool bar its way too:
   // its shape by the look, whether the glass shows or not, as on the bar. While the panel is open and its glass shows, over a live copy
   // around the bar (glass/live.ts liveForDock), which also keeps the notch out of captures meanwhile; not under the Music tool's cover,
   // which leaves little of the glass to see, nor while the session is locked, away on a remote client or asleep.
-  const plusDock = taskbar.enabled && themes.glass && barLook(taskbar, support?.supported === true) === "plus";
+  const plusDock = dockLook(taskbar, themes.glass, support?.supported === true);
   const dockLive = plusDock && behavior.toolBarFill && glass === "shown" && status === "open" && !backdrop && !session.locked && !session.remote && !session.asleep;
   // The tool bar under the header or at the bottom of the open panel (#76): the same element either way, so it is built once.
   const dockTop = behavior.toolBar === "top";

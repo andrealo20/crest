@@ -64,6 +64,11 @@ export function barLook(t: Pick<TaskbarSettings, "glass" | "glassLook">, support
   return appDesign === "material" ? "material" : "crest";
 }
 
+/** The open notch's tool bar drawn as the taskbar's Liquid Glass + (Notch.tsx plusDock): with the bar on, its look +, its switch on and the notch's Glass on. */
+export function dockLook(t: Pick<TaskbarSettings, "enabled" | "glass" | "glassLook" | "plusDock">, notchGlass: boolean, supported: boolean): boolean {
+  return t.enabled && t.plusDock && notchGlass && barLook(t, supported) === "plus";
+}
+
 /**
  * The surface's opacity. `reduced` (reduced transparency, more contrast or forced colours) keeps it opaque; without the glass it is
  * 1 - transparency %, with it glassVeilAt from the theme's `safe` to its `clearest` veil. Glass switched on but not showing counts as on.

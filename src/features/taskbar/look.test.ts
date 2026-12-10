@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { BarShape } from "./model.ts";
-import { LOOK, barGap, barLook, cornerButtons, barNeed, barRadius, barVeil, glassArea, glassShapes, groupBoxes, hitBoxes, itemGap, labelRise, magnify, plusShapes, themeVeils, tilePlaces } from "./look.ts";
+import { LOOK, barGap, barLook, cornerButtons, dockLook, barNeed, barRadius, barVeil, glassArea, glassShapes, groupBoxes, hitBoxes, itemGap, labelRise, magnify, plusShapes, themeVeils, tilePlaces } from "./look.ts";
 import { GLASS, liveZone } from "../../notch/glass/params.ts";
 
 test("the surface's veil", () => {
@@ -58,6 +58,18 @@ test("Liquid Glass + is the bar's look where it is chosen under Glass and the li
   assert.equal(barLook({ glass: true, glassLook: "crest" }, true, "material"), "material");
   assert.equal(barLook({ glass: true, glassLook: "crest" }, true, "crest"), "crest");
   assert.equal(barLook({ glass: true, glassLook: "plus" }, false), "crest");
+});
+
+test("the open notch's tool bar takes Liquid Glass + only with its switch on (#195)", () => {
+  const bar = { enabled: true, glass: true, glassLook: "plus" as const, plusDock: true };
+  assert.equal(dockLook(bar, true, true), true);
+  // Off by default: the tool bar keeps the notch's own glass, with its drop and lens.
+  assert.equal(dockLook({ ...bar, plusDock: false }, true, true), false);
+  // No bar, the notch's Glass off, Crest's glass on the bar, or where Liquid Glass + cannot run.
+  assert.equal(dockLook({ ...bar, enabled: false }, true, true), false);
+  assert.equal(dockLook(bar, false, true), false);
+  assert.equal(dockLook({ ...bar, glassLook: "crest" }, true, true), false);
+  assert.equal(dockLook(bar, true, false), false);
 });
 
 test("the bar's corners and ink come from the chosen look, never from whether the glass shows this instant", () => {
