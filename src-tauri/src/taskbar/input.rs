@@ -1,22 +1,27 @@
 //! The bar's input language (Windows only): the keyboard layout of the window in front, as Windows' indicator by the tray
 //! writes it, with the input method's name from Windows' text services (TSF). Read again when the front changes and on the
-//! shell hook's `HSHELL_LANGUAGE` (tasks.rs), never polled.
+//! shell hook's `HSHELL_LANGUAGE` (tasks.rs), and by `watch`, as Windows sends no `HSHELL_LANGUAGE` for many apps' switches.
+//! The button switches the app's layout itself (`next`): Win+Space went to the bar, which the click had brought to the front.
 
-use std::sync::Mutex;
+use std::sync::{Mutex, Once};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use windows::core::{Interface, PCWSTR};
 use windows::Win32::Globalization::{GetLocaleInfoEx, LCIDToLocaleName, LOCALE_SISO3166CTRYNAME, LOCALE_SISO639LANGNAME2};
-use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_INPROC_SERVER};
-use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, GetKeyboardLayoutList};
+use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, GetKeyboardLayoutList, HKL};
 use windows::Win32::UI::TextServices::{
     CLSID_TF_InputProcessorProfiles, ITfInputProcessorProfileMgr, ITfInputProcessorProfiles, GUID_TFCAT_TIP_KEYBOARD, TF_INPUTPROCESSORPROFILE,
     TF_PROFILETYPE_INPUTPROCESSOR,
 };
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetGUIThreadInfo, GetWindowThreadProcessId, PostMessageW, GUITHREADINFO, WM_INPUTLANGCHANGEREQUEST,
+};
 
-use super::bar;
+use super::{bar, tasks};
 
 /// "ITA" over "IT", and the input method's name where it is more than a keyboard layout: Microsoft Pinyin, WeChat Input, Rime
 /// and Sogou all share one zh-CN layout (#99).
@@ -70,12 +75,87 @@ fn method(front_lang: u32) -> Option<String> {
     }
 }
 
+/// The app the bar's language is about: the window in front, or the app before the bar when a click on a bar took
+/// the front (tasks.rs keeps it), so the button never shows or switches the bar's own layout.
+fn front() -> HWND {
+    let kept = tasks::front();
+    if kept.is_invalid() { unsafe { GetForegroundWindow() } } else { kept }
+}
+
+/// The thread whose layout the user types with in `window`: the one with the keyboard focus, as a console's host or a browser
+/// may have it on another thread than the top window's.
+fn focus_thread(window: HWND) -> u32 {
+    let tid = unsafe { GetWindowThreadProcessId(window, None) };
+    let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+    if tid != 0 && unsafe { GetGUIThreadInfo(tid, &mut info) }.is_ok() && !info.hwndFocus.is_invalid() {
+        let focus = unsafe { GetWindowThreadProcessId(info.hwndFocus, None) };
+        if focus != 0 {
+            return focus;
+        }
+    }
+    tid
+}
+
+fn layout(tid: u32) -> HKL {
+    unsafe { GetKeyboardLayout(tid) }
+}
+
+/// The layout after `now` in Windows' list, round; None with fewer than two.
+fn after(list: &[HKL], now: HKL) -> Option<HKL> {
+    if list.len() < 2 {
+        return None;
+    }
+    let at = list.iter().position(|h| *h == now).map_or(0, |i| i + 1);
+    Some(list[at % list.len()])
+}
+
+/// The button: the app's next keyboard layout, asked of its focused window as the language bar asks, then the keyboard
+/// back to the app (tasks.rs `release`). Win+Space went to the bar, which a click on it had brought to the front.
+pub(crate) fn next() {
+    let window = front();
+    let tid = focus_thread(window);
+    let mut info = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+    let target = if unsafe { GetGUIThreadInfo(tid, &mut info) }.is_ok() && !info.hwndFocus.is_invalid() { info.hwndFocus } else { window };
+    let n = unsafe { GetKeyboardLayoutList(None) }.max(0) as usize;
+    let mut list = vec![HKL::default(); n];
+    let got = unsafe { GetKeyboardLayoutList(Some(&mut list)) }.max(0) as usize;
+    list.truncate(got);
+    if let Some(hkl) = after(&list, layout(tid)) {
+        let _ = unsafe { PostMessageW(Some(target), WM_INPUTLANGCHANGEREQUEST, WPARAM(0), LPARAM(hkl.0 as isize)) };
+    }
+    let _ = tasks::release();
+    // The app switches as it reads the message; `watch`, started by the bar's page, sees it.
+}
+
+/// The layout of the app in front, read five times a second, and the bar told when it changed. Windows sends the shell
+/// hook's `HSHELL_LANGUAGE` for few apps, so without this the button followed a switch only when the front changed. Cheap: one
+/// layout read; TSF and the locale only on a change (`changed`).
+pub(crate) fn watch(app: &AppHandle) {
+    static STARTED: Once = Once::new();
+    STARTED.call_once(|| {
+        let app = app.clone();
+        let _ = std::thread::Builder::new().name("crest-input-watch".into()).spawn(move || {
+            // TSF (`method`) wants COM on the thread that asks.
+            let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
+            let mut seen = (HWND::default(), HKL::default());
+            loop {
+                std::thread::sleep(Duration::from_millis(200));
+                let window = front();
+                let now = (window, layout(focus_thread(window)));
+                if now != seen {
+                    seen = now;
+                    changed(&app);
+                }
+            }
+        });
+    });
+}
+
 /// The foreground window's keyboard layout as Windows' indicator writes it: "ITA" over "IT"; None where Windows shows no
 /// indicator (`shown`), or when the layout has no locale.
 pub(crate) fn current() -> Option<InputLang> {
-    let tid = unsafe { GetWindowThreadProcessId(GetForegroundWindow(), None) };
     // The low word is the language id, which is the locale id with the default sort.
-    let langid = unsafe { GetKeyboardLayout(tid) }.0 as usize as u32 & 0xffff;
+    let langid = layout(focus_thread(front())).0 as usize as u32 & 0xffff;
     if !shown(unsafe { GetKeyboardLayoutList(None) }, langid) {
         return None;
     }
@@ -89,7 +169,8 @@ pub(crate) fn current() -> Option<InputLang> {
 
 /// The input language for the bar's page as it starts; it follows `taskbar://input` after.
 #[tauri::command]
-pub fn taskbar_input() -> Option<InputLang> {
+pub fn taskbar_input(app: AppHandle) -> Option<InputLang> {
+    watch(&app);
     let now = current();
     *LAST.lock().unwrap_or_else(|e| e.into_inner()) = now.clone();
     now
@@ -126,6 +207,16 @@ mod tests {
             assert!(shown(1, langid), "{langid:#06x}");
         }
         assert!(!shown(0, 0x0409));
+    }
+
+    #[test]
+    fn the_next_layout_goes_round_the_list() {
+        let (ru, en, uk) = (HKL(0x0419_0419 as _), HKL(0x0409_0409 as _), HKL(0x0422_0422 as _));
+        assert_eq!(after(&[ru, en, uk], ru), Some(en));
+        assert_eq!(after(&[ru, en, uk], uk), Some(ru));
+        // A layout not in the list (a console's) starts the list again; one layout has no other.
+        assert_eq!(after(&[ru, en], HKL(0x0411_0411 as _)), Some(ru));
+        assert_eq!(after(&[ru], ru), None);
     }
 
     #[test]

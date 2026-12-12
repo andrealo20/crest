@@ -121,6 +121,11 @@ static LAST: LazyLock<Mutex<Last>> = LazyLock::new(Mutex::default);
 static ICONS: Mutex<BTreeMap<String, Option<String>>> = Mutex::new(BTreeMap::new());
 /// The window in front, never a bar: a click on a bar leaves in front the app the click acts on (`toggle`).
 static FOREGROUND: AtomicIsize = AtomicIsize::new(0);
+
+/// The window in front, never a bar, for the input language (input.rs): null before the first event.
+pub(super) fn front() -> HWND {
+    HWND(FOREGROUND.load(Ordering::SeqCst) as _)
+}
 /// The last listed window in front, for when Start has held the front since (`release`); 0 once the desktop or a Crest window
 /// came after it, as then there is no app to go back to.
 static LAST_APP: AtomicIsize = AtomicIsize::new(0);
