@@ -23,7 +23,7 @@ use windows::Win32::Graphics::Gdi::HMONITOR;
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED};
 use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_A, VK_LWIN, VK_S, VK_SPACE, VK_TAB,
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_A, VK_LWIN, VK_S, VK_TAB,
     VK_K, VK_W, VK_X,
 };
 use windows::Win32::UI::Shell::{
@@ -213,12 +213,18 @@ fn system_exe(root: Option<std::ffi::OsString>, exe: &str) -> PathBuf {
 /// The Start button: "start" opens Windows' Start, unless that click hid it (`start_click`): then the keyboard goes back to
 /// the app (tasks.rs `release`), the click being handled. "winx" opens its Win+X menu, "quick" its quick settings (Win+A),
 /// "taskmgr" Task Manager. The Windows buttons: "search" Search (Win+S), "taskview" Task view (Win+Tab), "widgets" Windows'
-/// widgets (Win+W), "input" Windows' input language switcher (Win+Space), "desktop" shows or hides the desktop (`IShellDispatch4::ToggleDesktop`),
+/// widgets (Win+W), "input" the next keyboard layout of the app in front (input.rs `next`), "desktop" shows or hides the desktop (`IShellDispatch4::ToggleDesktop`),
 /// "keyboard" Windows' On-Screen Keyboard (osk.exe). Sync, on the main thread: nothing waits; Task Manager, the On-Screen
 /// Keyboard and Show desktop run on a thread of their own.
 #[tauri::command]
 pub fn taskbar_shell(action: String) -> Result<(), String> {
     let vks: &[VIRTUAL_KEY] = match action.as_str() {
+        "input" => {
+            // The app's next layout, asked of the app itself (input.rs `next`). Win+Space went to the bar, which the
+            // click had brought to the front, so the app kept its layout.
+            super::input::next();
+            return Ok(());
+        }
         "taskmgr" | "keyboard" => {
             // ShellExecute wants COM, and where Task Manager's manifest asks for elevation (older builds) it may wait on the
             // UAC prompt: never on the main thread. The On-Screen Keyboard's manifest asks for UI access, which only ShellExecute
@@ -256,7 +262,6 @@ pub fn taskbar_shell(action: String) -> Result<(), String> {
         "search" => &[VK_LWIN, VK_S],
         "taskview" => &[VK_LWIN, VK_TAB],
         "widgets" => &[VK_LWIN, VK_W],
-        "input" => &[VK_LWIN, VK_SPACE],
         "cast" => &[VK_LWIN, VK_K],
         _ => return Err("unknown".into()),
     };
@@ -338,7 +343,7 @@ mod tests {
 
     #[test]
     fn search_task_view_widgets_and_input_let_go_of_their_key_before_the_windows_key() {
-        for vk in [VK_S, VK_TAB, VK_W, VK_SPACE] {
+        for vk in [VK_S, VK_TAB, VK_W, windows::Win32::UI::Input::KeyboardAndMouse::VK_SPACE] {
             assert_eq!(pairs(&keys(&[VK_LWIN, vk])), [(VK_LWIN, KEYBD_EVENT_FLAGS(0)), (vk, KEYBD_EVENT_FLAGS(0)), (vk, KEYEVENTF_KEYUP), (VK_LWIN, KEYEVENTF_KEYUP)]);
         }
     }
