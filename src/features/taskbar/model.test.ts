@@ -23,7 +23,11 @@ import {
   barArrow,
   barButtons,
   buttonAt,
+  CUSTOM_ICONS_MAX,
   buttonIcon,
+  customIconKey,
+  normalizeCustomIcons,
+  setCustomIconEntry,
   cycleKey,
   keysWanted,
   numberKey,
@@ -321,7 +325,7 @@ test("a window's button clicks, marks and menus as an app with one window", () =
   const [one, two] = windowButtons(barButtons([pin], [{ key: "app", name: "App", pins: [pin], windows: [w(1), w(2, true)] }]));
   assert.deepEqual(clickAction(one), { kind: "toggle", id: 1 });
   assert.deepEqual(clickAction(two), { kind: "toggle", id: 2 });
-  for (const b of [one, two]) assert.deepEqual(menuFor(b, { endTask: false }), ["launch", "unpin", "move", "close"]);
+  for (const b of [one, two]) assert.deepEqual(menuFor(b, { endTask: false }), ["launch", "unpin", "move", "icon", "close"]);
   assert.equal(indicator(one, null), "open");
   assert.equal(indicator(two, null), "attention");
 });
@@ -349,6 +353,21 @@ test("a button shows its entry's icon, and its exe's until that is there, on a w
     }
   }
   assert.equal(buttonIcon(barButtons([entry], [])[0], {}, own), undefined);
+  // A custom app icon overrides both entry and exe icons, and follows the app whether pinned or open (#255).
+  const customPng = "data:image/png;base64,AA==";
+  const openWithEntry = barButtons([], [{ key: "c:\\app.exe", name: "App", pins: [entry], windows: [w] }])[0];
+  assert.equal(customIconKey(openWithEntry), "entry");
+  assert.equal(buttonIcon(openWithEntry, { entry: "start" }, own, { entry: customPng }), customPng);
+  assert.equal(buttonIcon(openWithEntry, { entry: "start" }, own, { "c:\\app.exe": customPng }), customPng);
+  assert.equal(buttonIcon(barButtons([entry], [])[0], { entry: "start" }, own, { entry: customPng }), customPng);
+  assert.deepEqual(normalizeCustomIcons({ ok: customPng, bad: "http://evil", empty: "", n: 3 }), { ok: customPng });
+  let customMap = setCustomIconEntry({}, "a", customPng);
+  assert.equal(setCustomIconEntry(customMap, "b", "not-a-png"), customMap);
+  assert.equal(setCustomIconEntry(customMap, "missing", null), customMap);
+  assert.deepEqual(setCustomIconEntry(customMap, "a", null), {});
+  for (let i = 0; i < CUSTOM_ICONS_MAX + 3; i++) customMap = setCustomIconEntry(customMap, `k${i}`, customPng);
+  assert.equal(Object.keys(customMap).length, CUSTOM_ICONS_MAX);
+  assert.equal("k0" in customMap, false);
 });
 
 test("an open app is pinnable and spawnable as Rust says, a pinned one never pinnable", () => {
@@ -447,22 +466,23 @@ test("Shift, the middle button and Ctrl+Shift start a new instance", () => {
 });
 
 test("the right-click menu offers what the app allows, in Windows' order", () => {
-  const w = (id: number): Win => ({ id, title: "t", minimized: false, flashing: false });
+  const w = (id: number, flashing = false): Win => ({ id, title: "t", minimized: false, flashing });
   const pin = { id: "p", name: "P" };
-  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [] }), ["launch", "unpin", "move"]);
-  assert.deepEqual(menuFor({ key: "k", name: "K", pin: null, pins: [pin], windows: [w(1)] }), ["launch", "pin", "close"]);
-  assert.deepEqual(menuFor({ key: "k", name: "K", pin: null, pins: [], windows: [w(1), w(2)] }), ["closeAll"]);
+  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [] }), ["launch", "unpin", "move", "icon"]);
+  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [] }, { endTask: false, customIcon: true }), ["launch", "unpin", "move", "icon", "resetIcon"]);
+  assert.deepEqual(menuFor({ key: "k", name: "K", pin: null, pins: [pin], windows: [w(1)] }), ["launch", "pin", "icon", "close"]);
+  assert.deepEqual(menuFor({ key: "k", name: "K", pin: null, pins: [], windows: [w(1), w(2)] }), ["icon", "closeAll"]);
   const own = { key: "c:\\tools\\tool.exe", name: "Tool", pin: null, pins: [], windows: [w(1)], spawnable: true, pinnable: true } satisfies BarButton;
-  assert.deepEqual(menuFor(own), ["launch", "pin", "reveal", "close"]);
-  assert.deepEqual(menuFor(own, { endTask: true }), ["launch", "pin", "reveal", "endTask", "close"]);
+  assert.deepEqual(menuFor(own), ["launch", "pin", "icon", "reveal", "close"]);
+  assert.deepEqual(menuFor(own, { endTask: true }), ["launch", "pin", "icon", "reveal", "endTask", "close"]);
   // An app that asks never to be pinned (PreventPinning) is spawnable but not pinnable.
-  assert.deepEqual(menuFor({ ...own, pinnable: false }), ["launch", "reveal", "close"]);
+  assert.deepEqual(menuFor({ ...own, pinnable: false }), ["launch", "icon", "reveal", "close"]);
   // End task needs a window, Open file location a window and spawnable.
-  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [] }, { endTask: true }), ["launch", "unpin", "move"]);
-  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [w(1), w(2)] }, { endTask: true }), ["launch", "unpin", "move", "endTask", "closeAll"]);
-  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [w(1)], spawnable: true }), ["launch", "unpin", "move", "reveal", "close"]);
+  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [] }, { endTask: true }), ["launch", "unpin", "move", "icon"]);
+  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [w(1), w(2)] }, { endTask: true }), ["launch", "unpin", "move", "icon", "endTask", "closeAll"]);
+  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [w(1)], spawnable: true }), ["launch", "unpin", "move", "icon", "reveal", "close"]);
   // Every pinned app moves to a folder; one in a folder also comes out of it.
-  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [w(1)], inFolder: "f" }), ["launch", "unpin", "move", "out", "close"]);
+  assert.deepEqual(menuFor({ key: "p", name: "P", pin, pins: [pin], windows: [w(1)], inFolder: "f" }), ["launch", "unpin", "move", "out", "icon", "close"]);
 });
 
 test("a menu opens over its button and stays inside the window", () => {

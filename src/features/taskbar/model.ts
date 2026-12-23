@@ -722,8 +722,42 @@ export const labelSpan = (size: number) => ({ min: size * 4, max: size * 7 });
 /** The entry that starts the app, or null for a program Crest cannot start. */
 export const launchId = (b: BarButton): string | null => b.pin?.id ?? b.pins[0]?.id ?? null;
 
-/** A button's icon: its entry's, and until that is there the one drawn from its exe (an open app gets its entries once the Start list is read). */
-export const buttonIcon = (b: BarButton, entries: AppIcons, own: AppIcons): string | null | undefined => entries[launchId(b) ?? ""] ?? own[appKey(b)];
+/** Maximum number of custom app icons stored in localStorage (#255). */
+export const CUSTOM_ICONS_MAX = 100;
+/** Custom taskbar app icons (PNG data URLs) keyed by `customIconKey(b)`. */
+export type CustomIcons = Record<string, string>;
+
+const ICON_DATA_PREFIX = "data:image/png;base64,";
+
+/** Stable key for a button's custom icon: its Start/pin id when known so pinning/unpinning keeps the icon, else its group key. */
+export const customIconKey = (b: BarButton): string => launchId(b) ?? appKey(b);
+
+/** Validates saved custom app icons from storage or backup, keeping at most CUSTOM_ICONS_MAX valid PNG data URLs. */
+export function normalizeCustomIcons(saved: unknown): CustomIcons {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+  const entries = Object.entries(saved as Record<string, unknown>).filter(
+    (entry): entry is [string, string] => entry[0].trim() !== "" && typeof entry[1] === "string" && entry[1].startsWith(ICON_DATA_PREFIX),
+  );
+  return Object.fromEntries(entries.slice(-CUSTOM_ICONS_MAX));
+}
+
+/** Sets or clears one custom icon entry in LRU order, ignoring non-PNG data URLs. */
+export function setCustomIconEntry(map: CustomIcons, key: string, src: string | null): CustomIcons {
+  if (!src) {
+    if (!(key in map)) return map;
+    const next = { ...map };
+    delete next[key];
+    return next;
+  }
+  if (!src.startsWith(ICON_DATA_PREFIX) || !key.trim()) return map;
+  const rest = Object.entries(map).filter(([k]) => k !== key);
+  rest.push([key, src]);
+  return Object.fromEntries(rest.slice(-CUSTOM_ICONS_MAX));
+}
+
+/** A button's icon: its custom override first, else its entry's, and until that is there the one drawn from its exe. */
+export const buttonIcon = (b: BarButton, entries: AppIcons, own: AppIcons, custom: CustomIcons = {}): string | null | undefined =>
+  custom[customIconKey(b)] ?? custom[appKey(b)] ?? entries[launchId(b) ?? ""] ?? own[appKey(b)];
 
 /**
  * What a click on an app does: start an entry (as administrator with `admin`), start a new instance from listed window `id`
@@ -843,18 +877,22 @@ export const countBadge = (n: number | null): string | null => (!n ? null : n > 
 export const DRAG_REST = 600;
 
 /** The right-click menu's entries, in order. */
-export type MenuEntry = "launch" | "pin" | "unpin" | "move" | "out" | "reveal" | "endTask" | "close" | "closeAll";
+export type MenuEntry = "launch" | "pin" | "unpin" | "move" | "out" | "icon" | "resetIcon" | "reveal" | "endTask" | "close" | "closeAll";
 
 /**
  * Windows' order: the app's name (a new instance) when newInstance has one; Unpin for a pinned app, then Move to folder, and Remove
- * from folder for one in a folder; Pin with an entry or a pinnable window; Open file location for an open app Rust can start from its
- * window; End task with the switch on and a window open; Close for one window, Close all for more.
+ * from folder for one in a folder; Pin with an entry or a pinnable window; Change icon (and Reset icon when one is set); Open file
+ * location for an open app Rust can start from its window; End task with the switch on and a window open; Close for one window, Close all for more.
  */
-export function menuFor(b: BarButton, o: { endTask: boolean } = { endTask: false }): MenuEntry[] {
+export function menuFor(b: BarButton, o: { endTask: boolean; customIcon?: boolean } = { endTask: false }): MenuEntry[] {
   const entries: MenuEntry[] = [];
   if (newInstance(b).kind !== "none") entries.push("launch");
   if (b.pin) entries.push("unpin", "move", ...(b.inFolder ? (["out"] as const) : []));
   else if (b.pins.length || b.pinnable) entries.push("pin");
+  if (!b.folder) {
+    entries.push("icon");
+    if (o.customIcon) entries.push("resetIcon");
+  }
   if (b.windows.length && b.spawnable) entries.push("reveal");
   if (b.windows.length && o.endTask) entries.push("endTask");
   if (b.windows.length === 1) entries.push("close");
