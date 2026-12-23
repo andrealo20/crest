@@ -2523,5 +2523,15 @@
  "Alle GPUs zeigen": "顯示所有 GPU",
  "Eine Zeile pro GPU im Tool, statt per Klick zu wechseln": "在工具中每個 GPU 一列，而不是點擊切換",
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "解除安裝 Crest 前請先關閉此列。否則 Windows 工作列要到下次登入時才會回來；如果之後它會自動隱藏，請在 Windows 設定的「工作列」中關閉該選項",
- "Sprechende": "說話者"
+ "Sprechende": "說話者",
+ "Neuer Termin": "新增行程",
+ "Termin bearbeiten": "編輯行程",
+ "Lokal (Crest)": "本機 (Crest)",
+ "Ort (optional)": "地點 (選填)",
+ "Notiz (optional)": "備註 (選填)",
+ "Speichern …": "儲存中 …",
+ "Speichern fehlgeschlagen": "儲存失敗",
+ "Zu viele lokale Termine": "本機行程過多",
+ "Neue Termine bleiben lokal in Crest": "新增行程僅儲存於 Crest 本機",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "建立本機行程，或新增 ICS 連結 (Google、Outlook、iCloud) 或 CalDAV 帳號。"
 }
