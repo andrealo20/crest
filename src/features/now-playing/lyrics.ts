@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { createStore } from "../../lib/store";
 import { livePosition, media, type NowPlaying } from "../../platform/media";
 import { isNative } from "../../platform/native";
 import { isNotchWindow } from "../../lib/windowKind";
 import { demo } from "../../dev/showcase-data";
 import { settings } from "../../settings/store";
 import { barShows, onBarShows } from "../taskbar/barPanels";
-import { LEAD, cacheKey, closedIndex, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, pickRecord, searchTerms, untilNext, withExtra, type ClosedLyricPair, type Found, type LrclibRecord, type LyricLine, type Lyrics } from "./lrc";
+import { LEAD, cacheKey, closedIndex, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, normalizeManualLyrics, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra, type ClosedLyricPair, type Found, type LrclibRecord, type LyricLine, type Lyrics, type ManualLyricsMap } from "./lrc";
 import { CACHE_PREFIX, createLyricsCache, type CacheEntry } from "./lyricsCache";
 import { enabledSources, firstFound, type LyricSourceId } from "./lyricSources";
 import { lang } from "../../i18n";
-import { detectLanguage, pairsFor, targetOf, translationLrc } from "./offline";
+import { OFFLINE_TARGETS, detectLanguage, pairsFor, targetOf, translationLrc } from "./offline";
 import { hasPair, offlineStatus, translateOffline } from "./offlineEngine";
 
 /*
@@ -34,6 +35,34 @@ const cache = createLyricsCache(
     }
   })(),
 );
+/** User-added lyrics, kept separate from the automatic LRU cache and synced across windows via localStorage (#255). */
+const manualLyrics = createStore<ManualLyricsMap>({}, { persist: "manual-lyrics" });
+manualLyrics.set((cur) => normalizeManualLyrics(cur));
+
+/** Stable key for a song's manual lyrics, independent of online lyric source settings. */
+export const manualKey = (np: NowPlaying) => cacheKey(np.title, np.artist, np.duration);
+
+function clearOfflineTranslations(song: string) {
+  for (const target of OFFLINE_TARGETS) cache.forget(`offline:${target}\n${song}`);
+}
+
+/** Saves (or removes when empty) manual lyrics for `np` and clears any stale cached offline translations for that song. */
+export function saveManualLyrics(np: NowPlaying, raw: string) {
+  const key = manualKey(np);
+  manualLyrics.set((cur) => setManualLyricsEntry(cur, key, raw));
+  clearOfflineTranslations(key);
+}
+
+/** Removes saved manual lyrics for `np`. */
+export function removeManualLyrics(np: NowPlaying) {
+  saveManualLyrics(np, "");
+}
+
+/** Raw saved manual lyrics text for `np`, or empty string when none exist. */
+export function useManualLyricsText(np: NowPlaying | null): string {
+  const key = np && np.title.trim() !== "" ? manualKey(np) : null;
+  return manualLyrics.use((m) => (key ? m[key] ?? "" : ""));
+}
 const pending = new Map<string, Promise<Lyrics | null>>();
 /** After a 429, nothing is asked until then. */
 let blockedUntil = 0;
@@ -184,22 +213,27 @@ function loadLyrics(key: string, np: NowPlaying, order: LyricSourceId[], done: (
   };
 }
 
-/** Lyrics of the shown song while `enabled`; nothing is fetched otherwise. */
+/** Lyrics of the shown song while `enabled`; manual lyrics take precedence and skip online lookup, nothing is fetched otherwise. */
 export function useLyrics(np: NowPlaying | null, enabled: boolean): LyricsState | null {
   const order = enabledSources(settings.use((s) => s.music.lyricSources));
   const wanted = !!np && enabled && np.title.trim() !== "";
-  const key = wanted ? lookupKey(np, order) : null;
+  const mKey = wanted ? manualKey(np) : null;
+  const manualRaw = manualLyrics.use((m) => (mKey ? m[mKey] ?? "" : ""));
+  const manual = useMemo(() => (manualRaw ? parseManualLyrics(manualRaw) : null), [manualRaw]);
+  const key = wanted && !manual ? lookupKey(np, order) : null;
   const [state, setState] = useState<{ key: string; value: LyricsState } | null>(null);
   useEffect(() => {
     if (!key || !np) return;
     setState({ key, value: { kind: "loading" } });
     return loadLyrics(key, np, order, (value) => setState({ key, value }));
   }, [key]);
+  const needsPosition = !!key || manual?.kind === "synced";
   useEffect(() => {
-    if (!key) return;
+    if (!needsPosition) return;
     count(true);
     return () => count(false);
-  }, [!!key]);
+  }, [needsPosition]);
+  if (manual) return manual;
   if (wanted && !order.length) return { kind: "nosource" };
   if (wanted && !key) return { kind: "skipped" };
   return key && state?.key === key ? state.value : key ? { kind: "loading" } : null;

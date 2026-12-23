@@ -22,7 +22,59 @@ export interface LyricLine {
   roman?: string;
 }
 
-export type Lyrics = { kind: "synced"; lines: LyricLine[] } | { kind: "instrumental" } | { kind: "none" };
+export type Lyrics =
+  | { kind: "synced"; lines: LyricLine[]; manual?: boolean }
+  | { kind: "plain"; lines: string[]; manual: true }
+  | { kind: "instrumental" }
+  | { kind: "none" };
+
+/** Hard caps for user-entered manual lyrics stored in localStorage (#255). */
+export const MANUAL_LYRICS_MAX_CHARS = 20_000;
+export const MANUAL_LYRICS_MAX_SONGS = 200;
+
+export type ManualLyricsMap = Record<string, string>;
+
+/**
+ * Parses user-entered lyrics: synced LRC when timestamps are present, else plain lines (keeping single blank stanza dividers).
+ * Returns null when no non-empty line exists.
+ */
+export function parseManualLyrics(raw: string): Lyrics | null {
+  const trimmed = raw.slice(0, MANUAL_LYRICS_MAX_CHARS).trim();
+  if (!trimmed) return null;
+  const synced = parseLrc(trimmed);
+  if (synced.some((l) => l.text)) return { kind: "synced", lines: synced, manual: true };
+  const lines: string[] = [];
+  for (const part of trimmed.split(/\r?\n/)) {
+    const text = part.trim();
+    if (text) lines.push(text);
+    else if (lines.length && lines[lines.length - 1] !== "") lines.push("");
+  }
+  while (lines.length && lines[lines.length - 1] === "") lines.pop();
+  return lines.length ? { kind: "plain", lines, manual: true } : null;
+}
+
+/** Validates saved manual lyrics from storage or backup, keeping at most MANUAL_LYRICS_MAX_SONGS non-empty entries. */
+export function normalizeManualLyrics(saved: unknown): ManualLyricsMap {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+  const entries = Object.entries(saved as Record<string, unknown>)
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string" && entry[1].trim() !== "")
+    .map(([k, v]) => [k, v.trim().slice(0, MANUAL_LYRICS_MAX_CHARS)] as const);
+  return Object.fromEntries(entries.slice(-MANUAL_LYRICS_MAX_SONGS));
+}
+
+/** Sets or removes one song's manual lyrics, keeping LRU order and capping total stored songs. */
+export function setManualLyricsEntry(map: ManualLyricsMap, key: string, raw: string): ManualLyricsMap {
+  const cleaned = raw.trim().slice(0, MANUAL_LYRICS_MAX_CHARS);
+  if (!cleaned) {
+    if (!(key in map)) return map;
+    const next = { ...map };
+    delete next[key];
+    return next;
+  }
+  const rest = Object.entries(map).filter(([k]) => k !== key);
+  rest.push([key, cleaned]);
+  return Object.fromEntries(rest.slice(-MANUAL_LYRICS_MAX_SONGS));
+}
 
 /** Lines show this much before their stamp, so they appear as they are sung rather than after. */
 export const LEAD = 0.25;
