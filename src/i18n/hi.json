@@ -2524,5 +2524,22 @@
  "Alle GPUs zeigen": "सभी GPU दिखाएँ",
  "Eine Zeile pro GPU im Tool, statt per Klick zu wechseln": "क्लिक से बदलने के बजाय टूल में हर GPU की एक पंक्ति",
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Crest अनइंस्टॉल करने से पहले बार बंद करें। वरना Windows टास्कबार अगली बार साइन इन करने पर ही लौटेगा, और अगर वह फिर अपने-आप छिपने लगे, तो उसे Windows सेटिंग्स में टास्कबार के तहत बंद करें",
- "Sprechende": "बोलने वाले"
+ "Sprechende": "बोलने वाले",
+ "Keine Notizen": "कोई नोट नहीं",
+ "Neue Notiz": "नया नोट",
+ "Notiz löschen": "नोट हटाएँ",
+ "Ohne Titel": "बिना शीर्षक",
+ "Durchgestrichen": "स्ट्राइकथ्रू",
+ "Fett": "बोल्ड",
+ "Formatierung entfernen": "फ़ॉर्मैटिंग हटाएँ",
+ "Kursiv": "इटैलिक",
+ "Textformatierung": "टेक्स्ट फ़ॉर्मैटिंग",
+ "Unterstrichen": "अंडरलाइन",
+ "Zitat": "उद्धरण",
+ "Überschrift": "शीर्षक",
+ "Bild einfügen": "छवि जोड़ें",
+ "Bild entfernen": "छवि हटाएँ",
+ "Markdown-Vorschau": "Markdown पूर्वावलोकन",
+ "Bild ersetzen": "छवि बदलें",
+ "Normaler Text": "सामान्य टेक्स्ट"
 }

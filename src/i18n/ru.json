@@ -2524,5 +2524,22 @@
  "Alle GPUs zeigen": "Показывать все GPU",
  "Eine Zeile pro GPU im Tool, statt per Klick zu wechseln": "По строке на каждый GPU в инструменте вместо переключения щелчком",
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Выключите панель перед удалением Crest. Иначе панель задач Windows вернётся только при следующем входе в систему, а если она затем будет скрываться сама, отключите это в Параметрах Windows в разделе «Панель задач»",
- "Sprechende": "Говорящие"
+ "Sprechende": "Говорящие",
+ "Keine Notizen": "Нет заметок",
+ "Neue Notiz": "Новая заметка",
+ "Notiz löschen": "Удалить заметку",
+ "Ohne Titel": "Без названия",
+ "Durchgestrichen": "Зачёркнутый",
+ "Fett": "Жирный",
+ "Formatierung entfernen": "Очистить форматирование",
+ "Kursiv": "Курсив",
+ "Textformatierung": "Форматирование текста",
+ "Unterstrichen": "Подчёркнутый",
+ "Zitat": "Цитата",
+ "Überschrift": "Заголовок",
+ "Bild einfügen": "Вставить изображение",
+ "Bild entfernen": "Удалить изображение",
+ "Markdown-Vorschau": "Предпросмотр Markdown",
+ "Bild ersetzen": "Заменить изображение",
+ "Normaler Text": "Обычный текст"
 }

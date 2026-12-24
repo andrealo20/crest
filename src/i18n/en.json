@@ -2524,5 +2524,22 @@
  "Alle GPUs zeigen": "Show every GPU",
  "Eine Zeile pro GPU im Tool, statt per Klick zu wechseln": "One line per GPU in the tool, instead of switching with a click",
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Turn the bar off before you uninstall Crest. Otherwise the Windows taskbar only comes back at your next sign-in, and if it then hides by itself, turn that off in Windows Settings under Taskbar",
- "Sprechende": "Speakers"
+ "Sprechende": "Speakers",
+ "Keine Notizen": "No notes",
+ "Neue Notiz": "New note",
+ "Notiz löschen": "Delete note",
+ "Ohne Titel": "Untitled",
+ "Durchgestrichen": "Strikethrough",
+ "Fett": "Bold",
+ "Formatierung entfernen": "Clear formatting",
+ "Kursiv": "Italic",
+ "Textformatierung": "Text formatting",
+ "Unterstrichen": "Underline",
+ "Zitat": "Quote",
+ "Überschrift": "Heading",
+ "Bild einfügen": "Insert image",
+ "Bild entfernen": "Remove image",
+ "Markdown-Vorschau": "Markdown preview",
+ "Bild ersetzen": "Replace image",
+ "Normaler Text": "Normal text"
 }

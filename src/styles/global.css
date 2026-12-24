@@ -446,8 +446,145 @@ body {
 
 
 /*
- * The note with its lists drawn (ListNote in NotesView). The reset takes the look of lists away; here they get it back.
+ * The note with its lists and WYSIWYG formatting drawn (NotesView). The reset takes the look of lists and blocks away; here they get it back.
  */
+.note-text h1 {
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.26;
+  margin: 0.18em 0;
+}
+.note-text h2 {
+  font-size: 1.32em;
+  font-weight: 680;
+  line-height: 1.3;
+  margin: 0.15em 0;
+}
+.note-text h3 {
+  font-size: 1.18em;
+  font-weight: 650;
+  line-height: 1.34;
+  margin: 0.12em 0;
+}
+.note-text h4 {
+  font-size: 1.06em;
+  font-weight: 600;
+  line-height: 1.36;
+  margin: 0.1em 0;
+}
+.note-text h5 {
+  font-size: 0.95em;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--color-label-2);
+  margin: 0.08em 0;
+}
+.note-text h6 {
+  font-size: 0.86em;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--color-label-2);
+  margin: 0.06em 0;
+}
+.note-text blockquote {
+  border-inline-start: 2px solid var(--color-label-4);
+  padding-inline-start: 0.65em;
+  color: var(--color-label-2);
+  margin: 0.12em 0;
+}
+.note-text code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--color-fill-2);
+  border-radius: 4px;
+  padding: 0.04em 0.3em;
+}
+.note-text pre {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.88em;
+  line-height: 1.45;
+  background: var(--color-fill-2);
+  border-radius: 8px;
+  padding: 0.45em 0.65em;
+  margin: 0.25em 0;
+  overflow-x: auto;
+  white-space: pre;
+}
+.note-text hr {
+  border: 0;
+  border-top: 1px solid var(--color-separator);
+  margin: 0.45em 0;
+}
+.note-text a {
+  color: var(--color-link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.note-text .note-img-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.3em 0;
+  user-select: none;
+}
+.note-text .note-img-wrap img {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  border-radius: 8px;
+  border: 1px solid var(--color-separator);
+  object-fit: contain;
+}
+.note-text .note-img-actions {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.note-text .note-img-wrap:hover .note-img-actions,
+.note-text .note-img-wrap:focus-within .note-img-actions {
+  opacity: 1;
+}
+.note-text .note-img-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-separator);
+  background: var(--color-elevated);
+  color: var(--color-label);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+.note-text .note-img-btn:hover {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-primary);
+}
+.note-text .note-img-del:hover {
+  background: var(--color-red);
+  color: #000;
+  border-color: var(--color-red);
+}
+.note-text strong,
+.note-text b {
+  font-weight: 650;
+}
+.note-text u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.note-text s,
+.note-text strike {
+  text-decoration: line-through;
+  color: var(--color-label-3);
+}
 .note-text ul {
   list-style: disc;
   padding-inline-start: 1.25rem;

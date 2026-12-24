@@ -2,9 +2,47 @@
 //! an app for the Launcher.
 //! The frontend keeps the notch open meanwhile (`holdOpen`), as the dialog takes the pointer and the focus away from it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use base64::Engine as _;
 use tauri::WebviewWindow;
+
+const MAX_NOTE_IMAGE_BYTES: u64 = 20 * 1024 * 1024;
+
+fn note_image_mime(path: &Path) -> Option<&'static str> {
+    match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "webp" => Some("image/webp"),
+        "gif" => Some("image/gif"),
+        "bmp" => Some("image/bmp"),
+        _ => None,
+    }
+}
+
+fn read_note_image(path: &Path) -> Option<(String, String)> {
+    let mime = note_image_mime(path)?;
+    let meta = std::fs::metadata(path).ok()?;
+    if !meta.is_file() || meta.len() == 0 || meta.len() > MAX_NOTE_IMAGE_BYTES {
+        return None;
+    }
+    let bytes = std::fs::read(path).ok()?;
+    let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
+    Some((name, format!("data:{mime};base64,{encoded}")))
+}
+
+/// Picks a local image file for a note on a dedicated dialog thread (never `<input type="file">`, which blocks
+/// the frameless notch window in WebView2). Returns `(file_name, data_url)` or `None` when cancelled.
+#[tauri::command]
+pub async fn notes_pick_image(window: WebviewWindow) -> Option<(String, String)> {
+    let path = pick(
+        Pick::File { name: "Image", exts: &["png", "jpg", "jpeg", "webp", "gif", "bmp"], dir: None },
+        &window,
+    )
+    .await?;
+    tauri::async_runtime::spawn_blocking(move || read_note_image(Path::new(&path))).await.ok().flatten()
+}
 
 /// What the picker asks for: a folder, or a file of one kind (the kind's name in the dialog and its extensions), shown
 /// first in `dir` when there is one (else where the system's picker was last).
@@ -130,5 +168,14 @@ mod tests {
             applescript(Pick::File { name: "Crest backup", exts: &["json"], dir }),
             r#"POSIX path of (choose file of type {"json"} default location (POSIX file "/Users/a \"b\"/Documents/Crest/Backups"))"#
         );
+    }
+
+    #[test]
+    fn note_image_mime_accepts_known_image_extensions_only() {
+        assert_eq!(note_image_mime(Path::new("photo.PNG")), Some("image/png"));
+        assert_eq!(note_image_mime(Path::new("pic.jpeg")), Some("image/jpeg"));
+        assert_eq!(note_image_mime(Path::new("shot.webp")), Some("image/webp"));
+        assert_eq!(note_image_mime(Path::new("secret.txt")), None);
+        assert_eq!(note_image_mime(Path::new("script.svg")), None);
     }
 }
