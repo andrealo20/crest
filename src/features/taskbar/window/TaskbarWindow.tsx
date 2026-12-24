@@ -32,7 +32,7 @@ import { closePanel, closesPanel, fileDrag, itemDrag, openPanel, panel, pinDrag,
 import { openRows } from "../quickMemory";
 import { dragThreshold, folderCols, opensInBar, sysPanel } from "../panelModel";
 import { folderKey, normalizeFolders, pinBefore } from "../folderModel";
-import { barShown, barWindows, groupIcons, setTaskbar } from "../store";
+import { barShown, barWindows, customAppIcons, groupIcons, setTaskbar } from "../store";
 import { splitApps } from "../fit";
 import { barStatus } from "../status";
 import { batteryGlyph, netGlyph, soundGlyph } from "../statusModel";
@@ -239,7 +239,8 @@ export function TaskbarWindow() {
   const perWindow = combine === "always" ? buttons : windowButtons(buttons);
   const icons = useIcons(buttons.flatMap((b) => (b.folder ? b.folder.apps.flatMap((a) => launchId(a) ?? []) : (launchId(b) ?? []))));
   const ownIcons = groupIcons.use();
-  const iconOf = (b: BarButton) => buttonIcon(b, icons, ownIcons);
+  const customIcons = customAppIcons.use();
+  const iconOf = (b: BarButton) => buttonIcon(b, icons, ownIcons, customIcons);
   const size = fitIcon(height, iconSize);
   // The mark sits in the middle of the room under the icon, on whole pixels.
   const markAt = Math.round(((height - size) / 2 - markThick(marks)) / 2);
