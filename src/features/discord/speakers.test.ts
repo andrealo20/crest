@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { speakerView, type SpeakerView, discordEqualizer } from "./speakers.ts";
+import { DISCORD_WIDTH, discordEqualizer, discordPartWidth, speakerView, type SpeakerView } from "./speakers.ts";
 import type { DiscordMember } from "../../platform/services.ts";
 
 const member = (id: string, speaking: boolean, speakingAt = 0): DiscordMember => ({
@@ -78,4 +78,21 @@ test("discordEqualizer turns gray in push-to-talk when idle and green when you s
   assert.deepEqual(discordEqualizer({ speaking: false, pushToTalk: true, members: otherTalking }, false, true), { playing: true, tint: "bg-label-3" });
   assert.deepEqual(discordEqualizer({ speaking: true, pushToTalk: true, members: silent }, false, true), { playing: true, tint: "bg-green" });
   assert.deepEqual(discordEqualizer({ speaking: true, pushToTalk: true, members: silent }, true, true), { playing: false, tint: "bg-green" });
+});
+
+test("discordPartWidth fits the visible faces and badge with breathing room before the equalizer", () => {
+  const measure = (text: string) => text.length * 7;
+  // Speakers off keeps the original 40 px server-icon width (4 px gap).
+  assert.equal(discordPartWidth(false, view([a, b, member("c", true, 3)]), measure), DISCORD_WIDTH);
+  // Speakers on uses an 8 px gap before the equalizer: 44 px for the server icon or one speaker (either slot).
+  assert.equal(discordPartWidth(true, view([]), measure), 44);
+  assert.equal(discordPartWidth(true, view([a]), measure), 44);
+  const secondOnly = view([quiet(a), quiet(b)], 2010, view([quiet(a), quiet(b)], 300, view([quiet(a), b], 10, view([a, b]))));
+  assert.deepEqual(ids(secondOnly), [null, "b"]);
+  assert.equal(discordPartWidth(true, secondOnly, measure), 44);
+  // Two speakers take 68 px (44 px faces + 8 px gap + 16 px equalizer, no badge reserved).
+  assert.equal(discordPartWidth(true, view([a, b]), measure), 68);
+  // Extra speakers add only the gap, pill padding and measured "+N" width.
+  assert.equal(discordPartWidth(true, view([a, b, member("c", true, 3)]), measure), 68 + 4 + measure("+1") + 8);
+  assert.equal(discordPartWidth(true, view([a, b, ...Array.from({ length: 10 }, (_, i) => member(String(i), true))]), measure), 68 + 4 + measure("+10") + 8);
 });

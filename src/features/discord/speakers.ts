@@ -10,6 +10,24 @@ export interface SpeakerView {
   next: number | null;
 }
 
+/** Server icon (or one speaker face), 4 px gap, and a 16 px box for the state. Used when Speakers is off and on side edges. */
+export const DISCORD_WIDTH = 20 + 4 + 16;
+/** Breathing gap between the icon/faces cluster and the equalizer when Speakers is on in the horizontal row. */
+const SPEAKERS_EQ_GAP = 8;
+
+/** Exact horizontal width for the current held speaker view, with breathing room before the equalizer and no reserved empty gap. */
+export function discordPartWidth(
+  showSpeakers: boolean,
+  view: Pick<SpeakerView, "slots" | "extra"> | null,
+  measureBadge: (text: string) => number,
+): number {
+  if (!showSpeakers) return DISCORD_WIDTH;
+  const faces = view ? view.slots.filter(Boolean).length : 0;
+  const left = faces > 0 ? faces * 20 + (faces - 1) * 4 : 20;
+  const badge = faces > 0 && view && view.extra > 0 ? 4 + measureBadge(`+${view.extra}`) + 8 : 0;
+  return left + badge + SPEAKERS_EQ_GAP + 16;
+}
+
 /** A pause belongs to one member. Only fill empty places, even when a new SPEAKING_START changes the order. */
 export function speakerView(previous: Slot[], members: DiscordMember[], now: number, hold: number, side: boolean): SpeakerView {
   const slots: Slot[] = Array(side ? 1 : 2).fill(null);
