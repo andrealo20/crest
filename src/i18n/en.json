@@ -2525,5 +2525,15 @@
  "Alle GPUs zeigen": "Show every GPU",
  "Eine Zeile pro GPU im Tool, statt per Klick zu wechseln": "One line per GPU in the tool, instead of switching with a click",
  "Schalte die Leiste aus, bevor du Crest deinstallierst. Sonst kommt die Windows-Taskleiste erst bei der nächsten Anmeldung zurück, und blendet sie sich dann automatisch aus, schaltest du das in den Windows-Einstellungen unter Taskleiste aus": "Turn the bar off before you uninstall Crest. Otherwise the Windows taskbar only comes back at your next sign-in, and if it then hides by itself, turn that off in Windows Settings under Taskbar",
- "Sprechende": "Speakers"
+ "Sprechende": "Speakers",
+ "Neuer Termin": "New event",
+ "Termin bearbeiten": "Edit event",
+ "Lokal (Crest)": "Local (Crest)",
+ "Ort (optional)": "Location (optional)",
+ "Notiz (optional)": "Note (optional)",
+ "Speichern …": "Saving …",
+ "Speichern fehlgeschlagen": "Save failed",
+ "Zu viele lokale Termine": "Too many local events",
+ "Neue Termine bleiben lokal in Crest": "New events stay local in Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Create local events or add an ICS link (Google, Outlook, iCloud) or a CalDAV account."
 }
