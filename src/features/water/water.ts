@@ -15,8 +15,8 @@ export interface WaterConfig {
 
 export const WATER_DEFAULTS: WaterConfig = { remind: false, bottleMl: 500, goalMl: 2000, from: 9 * 60, to: 21 * 60, everyMin: 60 };
 export const LIMITS = { bottle: [100, 2000], goal: [500, 6000], every: [15, 240] } as const;
-/** Days of log kept. */
-export const KEEP_DAYS = 7;
+/** Days of log kept: 7 for the current week plus 7 for the previous week comparison. */
+export const KEEP_DAYS = 14;
 
 const clampInt = (v: unknown, [lo, hi]: readonly [number, number], fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v))) : fallback;
@@ -57,6 +57,53 @@ export const progress = (total: number, goal: number) => (goal > 0 ? Math.min(1,
 
 /** Log entries older than KEEP_DAYS calendar days dropped. */
 export const prune = (log: Drink[], now: number) => log.filter((d) => d.at >= dayStart(now, -(KEEP_DAYS - 1)));
+
+/** Millilitres logged on one local calendar day. */
+export interface DayTotal { day: number; ml: number; today: boolean }
+
+/** Rolling 7-day intake summary compared against the prior 7 calendar days. */
+export interface WeeklyStats {
+  days: DayTotal[];
+  totalMl: number;
+  previousTotalMl: number;
+  averageMl: number;
+  /** Rounded percentage change vs. the previous 7 days, or null when the previous week had no intake. */
+  deltaPercent: number | null;
+}
+
+/** Rounded percentage change from `previous` to `current`, or null when `previous` is zero or negative. */
+export function weekDeltaPercent(current: number, previous: number): number | null {
+  if (!Number.isFinite(previous) || previous <= 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+/**
+ * Last 7 local calendar days (oldest to today) plus the total from the 7 days before them for week-over-week
+ * comparison. Uses calendar arithmetic (`dayStart`) so DST changes never split or merge days.
+ */
+export function weeklyStats(log: Drink[], now: number): WeeklyStats {
+  const days: DayTotal[] = [];
+  let totalMl = 0;
+  for (let offset = -6; offset <= 0; offset++) {
+    const start = dayStart(now, offset);
+    const end = dayStart(now, offset + 1);
+    let ml = 0;
+    for (const d of log) if (d.at >= start && d.at < end) ml += d.ml;
+    totalMl += ml;
+    days.push({ day: start, ml, today: offset === 0 });
+  }
+  const prevStart = dayStart(now, -13);
+  const prevEnd = dayStart(now, -6);
+  let previousTotalMl = 0;
+  for (const d of log) if (d.at >= prevStart && d.at < prevEnd) previousTotalMl += d.ml;
+  return {
+    days,
+    totalMl,
+    previousTotalMl,
+    averageMl: Math.round(totalMl / 7),
+    deltaPercent: weekDeltaPercent(totalMl, previousTotalMl),
+  };
+}
 
 /**
  * Millilitres per local hour of `now`'s day, for the hours `fromHour..toHour` inclusive (the reminder window;
