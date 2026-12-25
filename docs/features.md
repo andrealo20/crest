@@ -328,6 +328,7 @@ Passwords and two-factor codes, one hover away and encrypted on your PC.
 - **Never in clipboard history.** Copies skip the Crest clipboard and Windows' Win + V history, and passwords and codes leave the clipboard after 30 seconds.
 - **Local only**, encrypted with Windows DPAPI and bound to your Windows account. Forgot the PIN? **Reset vault** in settings deletes everything; there is no back door.
 - **Windows Hello (optional):** unlock with face, fingerprint or Windows PIN instead of the vault PIN. Secrets are then additionally encrypted with a key from your PC's security chip, so even malware running as you can't read them without your confirmation.
+- **Import and export:** under **Settings → Tools → Vault** (or from the gear button in the Vault header), export an encrypted `.crestvault` backup (PBKDF2-HMAC-SHA256 + AES-256-GCM containing both passwords and 2FA codes), a plaintext CSV of passwords, or 2FA `otpauth://` URIs. Import automatically detects `.crestvault` backups, Bitwarden JSON, Aegis JSON, standard password CSV files (with optional TOTP column) and `otpauth://` text files, merging new entries without duplicating existing ones. Encryption, decryption and file I/O stay inside Rust.
 
 The vault is off by default; turn it on under **Settings → Tools**.
 

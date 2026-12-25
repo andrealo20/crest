@@ -27,6 +27,22 @@ export function errorText(code: string): string {
       return t("Tresor nicht lesbar");
     case "busy":
       return t("Tresor gerade belegt");
+    case "passphrase-short":
+      return t("Passwort muss mindestens 6 Zeichen haben");
+    case "wrong-passphrase":
+      return t("Falsches Passwort");
+    case "nothing-to-export":
+      return t("Nichts zum Exportieren");
+    case "import-format":
+      return t("Dateiformat nicht erkannt");
+    case "import-empty":
+      return t("Keine Einträge in der Datei gefunden");
+    case "import-unreadable":
+      return t("Datei konnte nicht gelesen werden");
+    case "import-too-big":
+      return t("Datei ist zu groß");
+    case "write":
+      return t("Datei konnte nicht gespeichert werden");
     default:
       return code;
   }
