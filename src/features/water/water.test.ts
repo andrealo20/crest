@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WATER_DEFAULTS, dayStart, formatMinutes, hourly, nextWaterAlert, normalizeWater, progress, prune, todayTotal, undoLast } from "./water.ts";
+import { KEEP_DAYS, WATER_DEFAULTS, dayStart, formatMinutes, hourly, nextWaterAlert, normalizeWater, progress, prune, todayTotal, undoLast, weekDeltaPercent, weeklyStats } from "./water.ts";
 
 const at = (d: number, h = 0, m = 0) => new Date(2026, 9, d, h, m).getTime(); // October 2026
 const cfg = { ...WATER_DEFAULTS, remind: true }; // 09:00 to 21:00, every 60 min
@@ -14,9 +14,46 @@ test("today's total and progress, split at local midnight", () => {
   assert.equal(progress(10, 0), 0);
 });
 
-test("prune keeps seven calendar days", () => {
-  const log = [{ at: at(24, 23), ml: 1 }, { at: at(25, 0, 1), ml: 2 }];
+test("prune keeps fourteen calendar days for week-over-week stats", () => {
+  assert.equal(KEEP_DAYS, 14);
+  const log = [{ at: at(17, 23, 59), ml: 1 }, { at: at(18, 0, 1), ml: 2 }];
   assert.deepEqual(prune(log, at(31, 12)).map((d) => d.ml), [2]);
+});
+
+test("weeklyStats sums each of the last 7 days and computes delta against the prior 7 days", () => {
+  const now = at(31, 16);
+  const log = [
+    // Older than 14 days (ignored)
+    { at: at(17, 12), ml: 9999 },
+    // Previous 7 days: Oct 18..24 -> 4000 ml total
+    { at: at(18, 10), ml: 1500 },
+    { at: at(21, 14), ml: 2500 },
+    // Current 7 days: Oct 25..31 -> 5000 ml total (+25% vs previous week)
+    { at: at(25, 9), ml: 1000 },
+    { at: at(28, 12), ml: 1500 },
+    { at: at(31, 10), ml: 1000 },
+    { at: at(31, 15), ml: 1500 },
+  ];
+  const stats = weeklyStats(log, now);
+  assert.equal(stats.days.length, 7);
+  assert.equal(stats.days[0].day, dayStart(now, -6));
+  assert.equal(stats.days[6].day, dayStart(now, 0));
+  assert.equal(stats.days[6].today, true);
+  assert.equal(stats.days[5].today, false);
+  assert.deepEqual(stats.days.map((d) => d.ml), [1000, 0, 0, 1500, 0, 0, 2500]);
+  assert.equal(stats.totalMl, 5000);
+  assert.equal(stats.previousTotalMl, 4000);
+  assert.equal(stats.averageMl, Math.round(5000 / 7));
+  assert.equal(stats.deltaPercent, 25);
+});
+
+test("weekDeltaPercent handles zero baseline, decrease, and equality cleanly", () => {
+  assert.equal(weekDeltaPercent(1000, 0), null);
+  assert.equal(weekDeltaPercent(0, 0), null);
+  assert.equal(weekDeltaPercent(1000, 2000), -50);
+  assert.equal(weekDeltaPercent(0, 2000), -100);
+  assert.equal(weekDeltaPercent(2000, 2000), 0);
+  assert.equal(weekDeltaPercent(2360, 2000), 18);
 });
 
 test("hourly chart covers the reminder hours and any drink outside them", () => {
