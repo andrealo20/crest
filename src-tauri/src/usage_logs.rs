@@ -1,11 +1,11 @@
 // Translated from BrimDeck (Apache-2.0, github.com/MoFeng2223/BrimDeck), src/BrimDeck.Core/LogReader.cs.
-//! Token counts from the session logs Claude Code and the Codex CLI keep on this PC
-//! (`~/.claude/projects/**/*.jsonl`, `~/.codex/sessions/**/*.jsonl` and `archived_sessions`).
+//! Token counts from local Claude Code, Codex, Kimi Code and DeepSeek Harness session logs.
 //! Only the usage counters, model names and times are read, never message content.
 //!
 //! Logs only grow at the end, so each file remembers where its last complete line ended, a
 //! hash of the 64 bytes before it (a rewrite that grew is read again from the start) and the
-//! Codex parser's state. A refresh parses only what was written since, and the state lives
+//! Codex parser's state. A refresh parses only what was written since in plain append-only logs;
+//! changed Harness files are streamed again because their seed boundary can invalidate earlier records. The state lives
 //! on disk too (usage-logs.json), so after a restart only appended bytes are read. Records
 //! are deduplicated per file at parse time (streaming lines repeat a message id) and again
 //! across files (forks copy history). The WebView gets aggregates: one bucket per model,
@@ -21,6 +21,11 @@ use serde::{Deserialize, Serialize};
 
 use super::{claude_dir, codex_dir, now_ms, parse_iso_ms};
 
+#[path = "usage_logs/harness.rs"]
+mod harness;
+#[path = "usage_logs/kimi.rs"]
+mod kimi;
+
 /// Days of history kept. The model page offers up to 30 local days; one more covers time zones.
 pub const SCAN_DAYS: u64 = 31;
 const QUARTER: u64 = 15 * 60_000;
@@ -35,6 +40,27 @@ const SAVE_EVERY: u64 = 10 * 60_000;
 pub enum Tool {
     Claude,
     Codex,
+    Kimi,
+    Harness,
+}
+
+impl Tool {
+    fn id(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::Codex => "codex",
+            Self::Kimi => "kimi",
+            Self::Harness => "harness",
+        }
+    }
+
+    fn includes(self, path: &Path) -> bool {
+        match self {
+            Self::Kimi => path.file_name().is_some_and(|name| name == "wire.jsonl"),
+            Self::Harness => harness::includes(path),
+            _ => path.extension().is_some_and(|ext| ext == "jsonl"),
+        }
+    }
 }
 
 /// One request's usage as the parsers return it. Categories are disjoint: `input` excludes cache reads and writes.
@@ -56,6 +82,13 @@ pub struct Entry {
 struct Rec(u64, u32, u8, [u32; 5]);
 
 impl Rec {
+    fn from_entry(e: &Entry, models: &mut Models) -> Self {
+        let small = |n| u32::try_from(n).unwrap_or(u32::MAX);
+        let prompt = e.input.saturating_add(e.cache_read).saturating_add(e.cache_write).saturating_add(e.cache_write_1h);
+        let band = if prompt <= 100_000 { 0 } else if prompt <= 200_000 { 1 } else { 2 };
+        Self(e.at, models.intern(&e.model), band, [small(e.input), small(e.output), small(e.cache_read), small(e.cache_write), small(e.cache_write_1h)])
+    }
+
     fn total(&self) -> u64 {
         self.3.iter().map(|&n| u64::from(n)).sum()
     }
@@ -106,12 +139,12 @@ pub struct Bucket {
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolTokens {
-    /// "claude" or "codex", the same ids as the quota cards.
+    /// The local app whose history is represented.
     pub id: &'static str,
-    /// The tool's log folder exists.
+    /// The tool's local log folder or usage database exists.
     pub found: bool,
     pub files: usize,
-    /// Lines with usage that could not be read.
+    /// Usage records that could not be read, or one error if the source could not be opened.
     pub unreadable: usize,
     pub buckets: Vec<Bucket>,
 }
@@ -175,17 +208,20 @@ struct Disk {
 pub fn report(cache: &mut Cache, disk: Option<&Path>) -> TokenReport {
     let claude = [claude_dir().join("projects")];
     let codex = [codex_dir().join("sessions"), codex_dir().join("archived_sessions")];
-    refresh(cache, disk, &claude, &codex, now_ms())
+    let kimi = kimi::root();
+    let harness = harness::root();
+    let roots: [(Tool, &[PathBuf]); 4] = [(Tool::Claude, &claude), (Tool::Codex, &codex), (Tool::Kimi, kimi.as_slice()), (Tool::Harness, &harness)];
+    refresh(cache, disk, &roots, now_ms())
 }
 
-fn refresh(cache: &mut Cache, disk: Option<&Path>, claude: &[PathBuf], codex: &[PathBuf], now: u64) -> TokenReport {
+fn refresh(cache: &mut Cache, disk: Option<&Path>, roots: &[(Tool, &[PathBuf])], now: u64) -> TokenReport {
     if !cache.loaded {
         cache.loaded = true;
         if let Some(path) = disk {
             load(cache, path);
         }
     }
-    let (report, parsed) = scan(cache, claude, codex, now);
+    let (report, parsed) = scan(cache, roots, now);
     cache.dirty |= parsed;
     // The file is written whole (12 MB on a busy PC), so not after every refresh: a crash only costs reading again what the
     // logs gained since the last write. A clock set back writes at once rather than wait for it.
@@ -224,20 +260,20 @@ fn save(cache: &mut Cache, path: &Path) {
 }
 
 /// Reads what changed under the roots. Returns the report and whether new bytes were parsed.
-fn scan(cache: &mut Cache, claude: &[PathBuf], codex: &[PathBuf], now: u64) -> (TokenReport, bool) {
+fn scan(cache: &mut Cache, file_roots: &[(Tool, &[PathBuf])], now: u64) -> (TokenReport, bool) {
     let since = now.saturating_sub(SCAN_DAYS * DAY);
     let since = since - since % QUARTER;
     let mut parsed = false;
     let mut changed = false;
     let mut visited = HashSet::new();
     let mut tools = Vec::new();
-    for (tool, roots) in [(Tool::Claude, claude), (Tool::Codex, codex)] {
+    for &(tool, roots) in file_roots {
         let mut paths = Vec::new();
         let mut found = false;
         for root in roots {
             if root.is_dir() {
                 found = true;
-                walk(root, &mut paths);
+                walk(root, tool, &mut paths);
             }
         }
         let mut keys = Vec::new();
@@ -280,7 +316,10 @@ fn scan(cache: &mut Cache, claude: &[PathBuf], codex: &[PathBuf], now: u64) -> (
         parsed = true;
     }
     if let Some(last) = &cache.last {
-        if !changed && last.since == since {
+        let same_sources = last.tools.len() == tools.len() && last.tools.iter().zip(&tools).all(|(old, (tool, found, keys, unreadable))| {
+            old.id == tool.id() && old.found == *found && old.files == keys.len() && old.unreadable == *unreadable
+        });
+        if !changed && same_sources && last.since == since {
             return (last.clone(), parsed);
         }
     }
@@ -300,8 +339,7 @@ fn scan(cache: &mut Cache, claude: &[PathBuf], codex: &[PathBuf], now: u64) -> (
                     }
                 }
             }
-            let id = if tool == Tool::Claude { "claude" } else { "codex" };
-            ToolTokens { id, found, files: keys.len(), unreadable, buckets: aggregate(best.into_values(), &cache.models.list) }
+            ToolTokens { id: tool.id(), found, files: keys.len(), unreadable, buckets: aggregate(best.into_values(), &cache.models.list) }
         })
         .collect();
     let report = TokenReport { since, tools };
@@ -312,14 +350,14 @@ fn scan(cache: &mut Cache, claude: &[PathBuf], codex: &[PathBuf], now: u64) -> (
 /// Every log under `dir`, with its size and time. On Windows these come with the folder listing, so no log is opened just to
 /// ask (4,000 of them a minute on a busy PC). For a file held open the listing can trail by a few seconds: its new lines
 /// then come with the next refresh, as `read_new` reads to the file's real end.
-fn walk(dir: &Path, out: &mut Vec<(PathBuf, std::fs::Metadata)>) {
+fn walk(dir: &Path, tool: Tool, out: &mut Vec<(PathBuf, std::fs::Metadata)>) {
     let Ok(read) = std::fs::read_dir(dir) else { return };
     for entry in read.flatten() {
         let Ok(kind) = entry.file_type() else { continue };
         let path = entry.path();
         if kind.is_dir() {
-            walk(&path, out);
-        } else if kind.is_file() && path.extension().is_some_and(|e| e == "jsonl") {
+            walk(&path, tool, out);
+        } else if kind.is_file() && tool.includes(&path) {
             if let Ok(meta) = entry.metadata() {
                 out.push((path, meta));
             }
@@ -340,6 +378,10 @@ fn tail_hash(file: &mut File, offset: u64) -> std::io::Result<u64> {
 /// next refresh. A file that shrank below the offset, or whose bytes before it changed, is read
 /// from the start. Returns whether anything was parsed.
 fn read_new(path: &Path, tool: Tool, item: &mut FileItem, models: &mut Models, since: u64) -> std::io::Result<bool> {
+    if tool == Tool::Harness {
+        *item = harness::read(path, models, since)?;
+        return Ok(true);
+    }
     let mut file = File::open(path)?;
     let len = file.metadata()?.len();
     let mut reset = false;
@@ -352,6 +394,7 @@ fn read_new(path: &Path, tool: Tool, item: &mut FileItem, models: &mut Models, s
     // shortcut: a single line is read whole however long it is (the longest seen is 1.4 MB), fine for logs of this size.
     let mut reader = BufReader::with_capacity(1 << 20, file);
     let mut line = Vec::new();
+    let file_key = if tool == Tool::Kimi { fnv(path.as_os_str().as_encoded_bytes()) } else { 0 };
     loop {
         line.clear();
         let n = reader.read_until(b'\n', &mut line)?;
@@ -359,7 +402,7 @@ fn read_new(path: &Path, tool: Tool, item: &mut FileItem, models: &mut Models, s
             break;
         }
         item.offset += n as u64;
-        parse_line(&line, tool, item, models, since);
+        parse_line(&line, tool, item, models, since, file_key);
     }
     if item.offset != start {
         item.tail = tail_hash(reader.get_mut(), item.offset)?;
@@ -367,7 +410,7 @@ fn read_new(path: &Path, tool: Tool, item: &mut FileItem, models: &mut Models, s
     Ok(reset || item.offset != start)
 }
 
-fn parse_line(bytes: &[u8], tool: Tool, item: &mut FileItem, models: &mut Models, since: u64) {
+fn parse_line(bytes: &[u8], tool: Tool, item: &mut FileItem, models: &mut Models, since: u64, file_key: u64) {
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(bytes);
     let Ok(line) = std::str::from_utf8(bytes) else { return };
     let result = match tool {
@@ -383,15 +426,24 @@ fn parse_line(bytes: &[u8], tool: Tool, item: &mut FileItem, models: &mut Models
             }
             parse_codex(line, &mut item.model, &mut item.last_total)
         }
+        Tool::Kimi => {
+            // A fork replay ends with a marker after all copied usage. The source still owns
+            // those requests; the child contributes only the newly recorded suffix.
+            if kimi::is_fork_marker(line) {
+                item.recs.clear();
+                item.errors = 0;
+                return;
+            }
+            kimi::parse(line, item.offset)
+        }
+        Tool::Harness => return, // The Harness reader handles seed boundaries and compressed frames before accounting.
     };
     match result {
         Ok(Some(e)) if e.at >= since => {
-            let small = |n: u64| u32::try_from(n).unwrap_or(u32::MAX);
-            let prompt = e.input + e.cache_read + e.cache_write + e.cache_write_1h;
-            let band = if prompt <= 100_000 { 0 } else if prompt <= 200_000 { 1 } else { 2 };
-            let rec = Rec(e.at, models.intern(&e.model), band, [small(e.input), small(e.output), small(e.cache_read), small(e.cache_write), small(e.cache_write_1h)]);
+            let rec = Rec::from_entry(&e, models);
+            let key = if tool == Tool::Kimi { fnv(format!("{file_key:x}:{}", e.key).as_bytes()) } else { fnv(e.key.as_bytes()) };
             // Streaming Claude lines repeat a message id with growing usage: keep the fullest.
-            let slot = item.recs.entry(fnv(e.key.as_bytes())).or_insert(rec);
+            let slot = item.recs.entry(key).or_insert(rec);
             if rec.total() > slot.total() {
                 *slot = rec;
             }
@@ -563,7 +615,7 @@ mod tests {
     fn run(text: &str, tool: Tool) -> (FileItem, Models) {
         let (mut item, mut models) = (FileItem::default(), Models::default());
         for line in text.split_inclusive('\n') {
-            parse_line(line.as_bytes(), tool, &mut item, &mut models, 0);
+            parse_line(line.as_bytes(), tool, &mut item, &mut models, 0, 0);
         }
         (item, models)
     }
@@ -660,7 +712,8 @@ mod tests {
         let (root, codex) = (dir.0.join("projects"), dir.0.join("none"));
         std::fs::create_dir_all(&root).unwrap();
         let log = root.join("s.jsonl");
-        let scan_at = |cache: &mut Cache, at: &str| scan(cache, std::slice::from_ref(&root), std::slice::from_ref(&codex), parse_iso_ms(at).unwrap()).0;
+        let roots = [(Tool::Claude, std::slice::from_ref(&root)), (Tool::Codex, std::slice::from_ref(&codex))];
+        let scan_at = |cache: &mut Cache, at: &str| scan(cache, &roots, parse_iso_ms(at).unwrap()).0;
         std::fs::write(&log, line("msg_1", "2026-10-01T11:00:00Z", 10)).unwrap();
         let mut cache = Cache::default();
         assert_eq!(outputs(&scan_at(&mut cache, "2026-10-01T12:00:00Z")), 10);
@@ -679,7 +732,8 @@ mod tests {
         let (log, disk) = (root.join("s.jsonl"), dir.0.join("usage-logs.json"));
         let at = "2026-10-31T11:00:00Z";
         let now = parse_iso_ms("2026-10-31T12:00:00Z").unwrap();
-        let refresh_at = |cache: &mut Cache, t: u64| refresh(cache, Some(&disk), std::slice::from_ref(&root), std::slice::from_ref(&codex), t);
+        let roots = [(Tool::Claude, std::slice::from_ref(&root)), (Tool::Codex, std::slice::from_ref(&codex))];
+        let refresh_at = |cache: &mut Cache, t: u64| refresh(cache, Some(&disk), &roots, t);
         // Records in the file on disk, as the next start would find them.
         let saved = || {
             let mut fresh = Cache::default();
@@ -733,7 +787,8 @@ mod tests {
         std::fs::write(&old, line("msg_9", recent, 5000)).unwrap();
         File::options().write(true).open(&old).unwrap().set_modified(UNIX_EPOCH + std::time::Duration::from_millis(now - 40 * DAY)).unwrap();
         let mut cache = Cache::default();
-        let (r, parsed) = scan(&mut cache, std::slice::from_ref(&root), std::slice::from_ref(&codex), now);
+        let roots = [(Tool::Claude, std::slice::from_ref(&root)), (Tool::Codex, std::slice::from_ref(&codex))];
+        let (r, parsed) = scan(&mut cache, &roots, now);
         assert!(parsed);
         // msg_1 once, msg_0 before the window left out, the old file skipped.
         assert_eq!(outputs(&r), 60);
@@ -741,7 +796,7 @@ mod tests {
         assert!(!r.tools[1].found);
         assert_eq!(r.since % QUARTER, 0);
         // Unchanged: the same report, nothing parsed.
-        assert_eq!(scan(&mut cache, std::slice::from_ref(&root), std::slice::from_ref(&codex), now), (r.clone(), false));
+        assert_eq!(scan(&mut cache, &roots, now), (r.clone(), false));
 
         // Disk round trip: a fresh cache from the file reports the same without parsing.
         let disk = dir.0.join("usage-logs.json");
@@ -749,21 +804,21 @@ mod tests {
         let mut fresh = Cache::default();
         load(&mut fresh, &disk);
         assert_eq!(fresh.files.len(), 2);
-        assert_eq!(scan(&mut fresh, std::slice::from_ref(&root), std::slice::from_ref(&codex), now), (r.clone(), false));
+        assert_eq!(scan(&mut fresh, &roots, now), (r.clone(), false));
 
         // b rewritten with other content of the same length: tail hash differs, read from the start.
         std::fs::write(&b, line("msg_1", recent, 10) + &line("msg_4", recent, 40)).unwrap();
         File::options().write(true).open(&b).unwrap().set_modified(UNIX_EPOCH + std::time::Duration::from_millis(now + 1000)).unwrap();
-        let (r2, parsed) = scan(&mut fresh, std::slice::from_ref(&root), std::slice::from_ref(&codex), now);
+        let (r2, parsed) = scan(&mut fresh, &roots, now);
         assert!(parsed);
         assert_eq!(outputs(&r2), 70);
         // b shrinks: read again from 0.
         std::fs::write(&b, line("msg_5", recent, 7)).unwrap();
-        let (r3, _) = scan(&mut fresh, std::slice::from_ref(&root), std::slice::from_ref(&codex), now);
+        let (r3, _) = scan(&mut fresh, &roots, now);
         assert_eq!(outputs(&r3), 37);
         // b deleted: dropped from the cache and the report.
         std::fs::remove_file(&b).unwrap();
-        let (r4, _) = scan(&mut fresh, std::slice::from_ref(&root), std::slice::from_ref(&codex), now);
+        let (r4, _) = scan(&mut fresh, &roots, now);
         assert_eq!((outputs(&r4), r4.tools[0].files, fresh.files.len()), (30, 1, 1));
     }
 

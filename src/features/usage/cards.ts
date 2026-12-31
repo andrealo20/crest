@@ -2,7 +2,7 @@
 import type { UsageId } from "../../platform/services";
 import { normalizeModel, validPrices, type Prices } from "./pricing.ts";
 
-const ALL: Record<UsageId, true> = { claude: true, codex: true, gemini: true, cursor: true, openrouter: true, deepseek: true, zai: true };
+const ALL: Record<UsageId, true> = { claude: true, codex: true, gemini: true, cursor: true, openrouter: true, deepseek: true, zai: true, kimi: true };
 /** Every source in its default order. */
 export const USAGE_IDS = Object.keys(ALL) as UsageId[];
 

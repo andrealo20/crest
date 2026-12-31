@@ -54,7 +54,7 @@ export interface Settings {
   /** Portfolio: Trading 212 account, and the base currency ("" = not chosen yet, see features/trading/base.ts). */
   trading: { env: "live" | "demo"; base: string };
   /** AI usage: which providers are shown (order = display order). */
-  usage: { claude: boolean; codex: boolean; gemini: boolean; cursor: boolean; openrouter: boolean; deepseek: boolean; zai: boolean };
+  usage: { claude: boolean; codex: boolean; gemini: boolean; cursor: boolean; openrouter: boolean; deepseek: boolean; zai: boolean; kimi: boolean };
   /** AI usage cards: order, names typed by the user, model prices set by hand. */
   aiUsage: UsageCards;
   ask: { provider: AskProvider; configs: Record<AskProvider, AskProviderConfig> };
@@ -240,7 +240,7 @@ const defaults: Settings = {
   fullscreenHoldMs: FULLSCREEN_HOLD_MS,
   tools: TOOL_IDS.map((id) => ({ id, enabled: !DEFAULT_OFF.has(id) })),
   trading: { env: "live", base: "" },
-  usage: { claude: true, codex: true, gemini: true, cursor: false, openrouter: false, deepseek: false, zai: false },
+  usage: { claude: true, codex: true, gemini: true, cursor: false, openrouter: false, deepseek: false, zai: false, kimi: false },
   aiUsage: USAGE_CARDS_DEFAULTS,
   ask: {
     provider: "custom",

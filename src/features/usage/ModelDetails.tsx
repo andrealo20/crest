@@ -7,8 +7,8 @@ import { settings, updateSettings } from "../../settings/store";
 import { BrandLogo } from "../../ui/brands";
 import { Button, Empty, Segmented, Skeleton, TextField } from "../../ui/controls";
 import { locale, t } from "../../i18n";
-import { findPrices, normalizeModel, validPrices, type Prices } from "./pricing";
-import { byModel, dayStart, sumRows, type ModelRow, type TokenReport, type Totals } from "./tokens";
+import { validPrices, type Prices } from "./pricing";
+import { byModel, dayStart, findLogPrices, logPriceKey, sumRows, TOKEN_TOOL_IDS, type ModelRow, type TokenReport, type TokenToolId, type Totals } from "./tokens";
 import { formatCost, formatTokens } from "./format";
 
 type Range = "1" | "7" | "30";
@@ -17,13 +17,13 @@ const ranges: { value: Range; label: string }[] = [
   { value: "7", label: "7 Tage" },
   { value: "30", label: "30 Tage" },
 ];
-const toolNames = { claude: "Claude Code", codex: "Codex" } as const;
+const toolNames: Record<TokenToolId, string> = { claude: "Claude Code", codex: "Codex", kimi: "Kimi Code", harness: "DeepSeek Harness" };
 
 // Kept while the notch is open, like the settings page.
 let savedRange: Range = "7";
-let savedTools: string[] = ["claude", "codex"];
+let savedTools: TokenToolId[] = [...TOKEN_TOOL_IDS];
 
-const COLS = "grid grid-cols-[minmax(0,1fr)_repeat(5,58px)_70px] items-center gap-x-2";
+const COLS = "grid grid-cols-[minmax(58px,1fr)_repeat(5,minmax(0,58px))_minmax(0,70px)] items-center gap-x-1 sm:gap-x-2";
 
 /** Tokens and cost per model from the local logs, by tool and date range. Clicking a cost sets that model's price by hand. */
 export function ModelDetails({ state }: { state: { report: TokenReport | null; loading: boolean; failed: boolean } }) {
@@ -34,7 +34,7 @@ export function ModelDetails({ state }: { state: { report: TokenReport | null; l
   const report = state.report;
 
   const setRange = (r: Range) => setRangeState((savedRange = r));
-  const toggleTool = (id: string) =>
+  const toggleTool = (id: TokenToolId) =>
     setToolsState((cur) => {
       const next = new Set(cur);
       if (next.has(id) && next.size > 1) next.delete(id);
@@ -53,7 +53,7 @@ export function ModelDetails({ state }: { state: { report: TokenReport | null; l
     );
   }
   if (!report.tools.some((x) => x.found)) {
-    return <Empty icon={Table} title={t("Keine Protokolle auf diesem PC")} text={t("Claude Code und die Codex CLI legen ihre Protokolle unter ~/.claude und ~/.codex ab.")} />;
+    return <Empty icon={Table} title={t("Keine Protokolle auf diesem PC")} text={t("Liest lokale Protokolle von {sources}.", { sources: Object.values(toolNames).join(", ") })} />;
   }
 
   const from = dayStart(Date.now(), Number(range) - 1);
@@ -62,21 +62,24 @@ export function ModelDetails({ state }: { state: { report: TokenReport | null; l
   const shown = report.tools.filter((x) => tools.has(x.id));
   const files = shown.reduce((n, x) => n + x.files, 0);
   const unreadable = shown.reduce((n, x) => n + x.unreadable, 0);
+  const emptyRows = !shown.some((x) => x.found) ? t("Keine Protokolle auf diesem PC")
+    : unreadable > 0 && shown.every((x) => x.buckets.length === 0) ? t("Keine lesbaren Token-Daten")
+      : t("Keine Tokens in diesem Zeitraum");
 
   return (
     <div className="flex h-full flex-col px-4 pt-1 pb-2">
-      <div className="mb-2 flex items-center gap-2">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
         <Segmented label={t("AI-Nutzung")} id="usage-range" size="sm" value={range} onChange={setRange} options={ranges.map((r) => ({ ...r, label: t(r.label) }))} />
-        <div className="flex gap-1">
-          {report.tools.map((x) => (
+        <div className="flex flex-wrap gap-1">
+          {TOKEN_TOOL_IDS.map((id) => (
             <button
-              key={x.id}
-              aria-pressed={tools.has(x.id)}
-              onClick={() => toggleTool(x.id)}
-              className={`pressable flex h-6 items-center gap-1 rounded-full px-2 text-caption font-medium transition-colors ${tools.has(x.id) ? "bg-secondary-container text-on-secondary-container" : "bg-fill-1 text-label-3 hover:text-label-2"}`}
+              key={id}
+              aria-pressed={tools.has(id)}
+              onClick={() => toggleTool(id)}
+              className={`pressable flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 text-caption font-medium transition-colors ${tools.has(id) ? "bg-secondary-container text-on-secondary-container" : "bg-fill-1 text-label-3 hover:text-label-2"}`}
             >
-              <BrandLogo id={x.id} size={11} />
-              {toolNames[x.id]}
+              <BrandLogo id={id === "harness" ? "deepseek" : id} size={11} />
+              {toolNames[id]}
             </button>
           ))}
         </div>
@@ -89,12 +92,12 @@ export function ModelDetails({ state }: { state: { report: TokenReport | null; l
             {t(h)}
           </span>
         ))}
-        <span className="text-end">{t("Kosten · USD")}</span>
+        <span className="truncate text-end" title={t("Kosten · USD")}>{t("Kosten · USD")}</span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
         {rows.length === 0 ? (
-          <div className="py-6 text-center text-caption text-label-3">{t("Keine Tokens in diesem Zeitraum")}</div>
+          <div className="py-6 text-center text-caption text-label-3">{emptyRows}</div>
         ) : (
           rows.map((r, i) => {
             const key = `${r.tool}\n${r.model}`;
@@ -104,9 +107,12 @@ export function ModelDetails({ state }: { state: { report: TokenReport | null; l
                   totals={r}
                   label={
                     <span className="flex min-w-0 items-center gap-1.5">
-                      <BrandLogo id={r.tool} size={11} className="shrink-0 text-label-3" />
+                      <span title={toolNames[r.tool]} className="shrink-0 text-label-3">
+                        <BrandLogo id={r.tool === "harness" ? "deepseek" : r.tool} size={11} />
+                        <span className="sr-only">{toolNames[r.tool]}: </span>
+                      </span>
                       <span className="truncate text-label" title={r.model}>{r.model}</span>
-                      {manual[normalizeModel(r.model)] && <span className="shrink-0 rounded-full bg-fill-2 px-1 text-[10px] text-label-3">{t("eigener Preis")}</span>}
+                      {Object.hasOwn(manual, logPriceKey(r.tool, r.model)) && <span className="shrink-0 rounded-full bg-fill-2 px-1 text-[10px] text-label-3">{t("eigener Preis")}</span>}
                     </span>
                   }
                   onCost={() => setEditing(editing === key ? null : key)}
@@ -121,7 +127,7 @@ export function ModelDetails({ state }: { state: { report: TokenReport | null; l
       {rows.length > 0 && <Line totals={total} label={<span className="font-semibold text-label">{t("Summe")}</span>} strong />}
       <div className="line-clamp-2 pt-1 text-caption text-label-4">
         {[
-          t("API-Listenpreise, geschätzt aus den Protokollen auf diesem PC"),
+          t("Kostenschätzungen aus den Protokollen auf diesem PC"),
           tools.has("codex") ? t("Neuere GPT-Modelle brauchen einen eigenen Preis") : "",
           files === 1 ? `1 ${t("Datei")}` : t("{n} Dateien", { n: files }),
           unreadable > 0 ? (unreadable === 1 ? t("1 Zeile nicht lesbar") : t("{n} Zeilen nicht lesbar", { n: unreadable })) : "",
@@ -148,12 +154,12 @@ function Line({ totals: x, label, onCost, strong }: { totals: Totals; label: Rea
       {n(x.output)}
       {n(x.tokens)}
       {onCost ? (
-        <button className="group flex items-center justify-end gap-1 text-end font-semibold text-label hover:text-link" title={t("Preis festlegen")} onClick={onCost}>
-          <PencilSimple size={10} weight="bold" className="opacity-0 transition-opacity group-hover:opacity-100" />
-          {formatCost(x)}
+        <button className="group flex min-w-0 items-center justify-end gap-1 text-end font-semibold text-label hover:text-link" title={t("Preis festlegen")} onClick={onCost}>
+          <PencilSimple size={10} weight="bold" className="hidden shrink-0 opacity-0 transition-opacity group-hover:opacity-100 sm:block" />
+          <span className="truncate">{formatCost(x)}</span>
         </button>
       ) : (
-        <span className="text-end font-semibold">{formatCost(x)}</span>
+        <span className="truncate text-end font-semibold" title={formatCost(x)}>{formatCost(x)}</span>
       )}
     </div>
   );
@@ -168,8 +174,8 @@ const fields: { key: keyof Prices; label: string }[] = [
 
 /** USD per million tokens for one model. Empty cache fields follow the usual rule (read 0.1x, write 1.25x the input price). */
 function PriceEditor({ row, manual, onDone }: { row: ModelRow; manual: Record<string, Prices>; onDone: () => void }) {
-  const key = normalizeModel(row.model);
-  const current = findPrices(row.model, manual);
+  const key = logPriceKey(row.tool, row.model);
+  const current = findLogPrices(row.tool, row.model, manual);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.map((f) => [f.key, current?.prices[f.key] !== undefined ? String(current.prices[f.key]) : ""])),
   );
@@ -188,7 +194,7 @@ function PriceEditor({ row, manual, onDone }: { row: ModelRow; manual: Record<st
         </label>
       ))}
       <div className="ms-auto flex gap-1">
-        {manual[key] && (
+        {Object.hasOwn(manual, key) && (
           <Button
             onClick={() => {
               const rest = { ...manual };

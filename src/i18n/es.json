@@ -2594,5 +2594,9 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Solo se importan nombres, usuarios, contraseñas y códigos 2FA. Las notas, las direcciones web y los demás campos se quedan solo en el archivo. Elimina el archivo sin cifrar cuando ya no lo necesites.",
  "Ausgeblendete Symbole von Windows anzeigen": "Mostrar iconos ocultos de Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Mostrar mezclador cuando nada se reproduce",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Muestra el mezclador de volumen en la herramienta Música aunque no se reproduzca nada"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Muestra el mezclador de volumen en la herramienta Música aunque no se reproduzca nada",
+  "Liest lokale Protokolle von {sources}.": "Lee registros locales de {sources}.",
+  "API-Schlüssel aus dem Kimi Code-Konto": "Clave de API de tu cuenta de Kimi Code",
+  "Kostenschätzungen aus den Protokollen auf diesem PC": "Costes estimados a partir de los registros de este equipo",
+  "Keine lesbaren Token-Daten": "No hay datos de tokens legibles"
 }

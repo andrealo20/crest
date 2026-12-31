@@ -40,7 +40,7 @@ import { demoFiles, demoPaste } from "./drop";
 
 // ---------- Secrets (Credential Manager) ----------
 
-export type SecretName = "t212.key" | "t212.secret" | "ai.anthropic" | "ai.openai" | "ai.openrouter" | "ai.gemini" | "ai.custom" | "translate.deepl" | "discord.secret" | "usage.deepseek" | "usage.zai" | "usage.claude-web" | "github.token" | "stripe.key" | "cloudflare.token" | PortfolioSecret | CalendarSecret;
+export type SecretName = "t212.key" | "t212.secret" | "ai.anthropic" | "ai.openai" | "ai.openrouter" | "ai.gemini" | "ai.custom" | "translate.deepl" | "discord.secret" | "usage.deepseek" | "usage.zai" | "usage.kimi" | "usage.claude-web" | "github.token" | "stripe.key" | "cloudflare.token" | PortfolioSecret | CalendarSecret;
 
 /** A calendar source's ICS link or CalDAV app password (src-tauri/src/calendar.rs). */
 export type CalendarSecret = `calendar.${string}`;
@@ -70,7 +70,7 @@ export function utcDate(d: Date = new Date()): string {
 
 // ---------- AI usage ----------
 
-export type UsageId = "claude" | "codex" | "gemini" | "cursor" | "openrouter" | "deepseek" | "zai";
+export type UsageId = "claude" | "codex" | "gemini" | "cursor" | "openrouter" | "deepseek" | "zai" | "kimi";
 
 /** Money on an API-key account: kind is account | key | budget | granted | today | month. */
 export interface UsageBalance {
@@ -155,7 +155,7 @@ export function fetchUsage(providers: string[]): Promise<UsageProvider[]> {
   return new Promise((r) => setTimeout(() => r(all.filter((p) => providers.includes(p.id))), 350));
 }
 
-/** Tokens per model from the local Claude Code and Codex logs (src-tauri/src/usage_logs.rs). */
+/** Tokens per model from local Claude Code, Codex, Kimi Code and DeepSeek Harness logs (src-tauri/src/usage_logs.rs). */
 export function fetchUsageTokens(): Promise<TokenReport> {
   if (isNative) return invoke<TokenReport>("usage_tokens");
   // Sample: a steady week of Claude Code and a little Codex, one quarter hour every two hours.
