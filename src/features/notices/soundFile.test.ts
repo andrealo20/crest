@@ -35,6 +35,7 @@ function fakes(own: "notch" | "page", askNotch: (action: { kind: string; what: s
   const settings = makeStore<Record<string, unknown>>({}, { key: "settings", storage: { getItem: (key) => saved.get(key) ?? null, setItem }, target: targets[own] as unknown as Window });
   const noticeSource = { readSound: async () => copy, pickSound: async () => ((copy = "[ping, edited]"), "ping.wav"), status: async () => ({}) };
   return {
+    chatAttention: { configure: async () => {}, onSignal: async () => {} },
     askNotch, settings, isNotchWindow: own === "notch",
     updateSettings: (patch: (s: object) => object) => settings.set((s) => ({ ...s, ...patch(s) })),
     noticeSource: new Proxy(noticeSource, { get: (real, name) => real[name as keyof typeof real] ?? (async () => {}) }),

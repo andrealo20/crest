@@ -1,9 +1,11 @@
+import { noWinApis } from "../../platform/native";
+import { CHAT_APP_NAMES, chatAppFor, chatNoticeId, reconcileChatNotice, type ChatApp, type ChatSource } from "./chat.model";
 import { askNotch } from "../../lib/tauriTransport";
 import { isNotchWindow } from "../../lib/windowKind";
 import { createStore } from "../../lib/store";
 import { alarmRinging, decodeSound, playNotice } from "../../lib/sound";
 import { holdOpen } from "../../notch/useNotchState";
-import { noticeSource, systemControls, windowShell, type IncomingNotice, type NoticeSourceStatus } from "../../platform/services";
+import { chatAttention, noticeSource, systemControls, windowShell, type IncomingNotice, type NoticeSourceStatus } from "../../platform/services";
 import { focusMode } from "../../notch/focus";
 import { settings, updateSettings } from "../../settings/store";
 import { presentingNow, privacy } from "../privacy/store";
@@ -105,6 +107,52 @@ async function moment(): Promise<Moment> {
   return { presenting: presentingNow(), now: d.getHours() * 60 + d.getMinutes(), fullscreen: fullscreen.get(), focus, focusMode: focusMode.get() };
 }
 
+export const chatPopping = createStore<{ app: ChatApp; id: string } | null>(null);
+let chatTimer: number | undefined;
+const recent = new Map<ChatApp, { source: ChatSource; at: number }>();
+
+function dismissChat() {
+  window.clearTimeout(chatTimer);
+  chatPopping.set(null);
+}
+
+export async function openChatBubble(app: ChatApp, id: string) {
+  const opened = await chatAttention.open(app);
+  if (chatPopping.get()?.id === id) dismissChat();
+  return opened;
+}
+
+function chatAllowed(app: ChatApp, m: Moment) {
+  const s = settings.get().notices;
+  if (!s.enabled || !s.chatBubbles || noWinApis || windowHidden || screen.get() === "hide") return false;
+  // Keep Windows ids intact for banner, sound and history rules. Respect every known alias.
+  return route(chatNoticeId(app), s, m) === "pop" && Object.entries(s.apps).every(([id, name]) =>
+    chatAppFor(id, name) !== app || route(id, s, m) === "pop");
+}
+
+function showChat(app: ChatApp, source: ChatSource, m: Moment) {
+  if (!chatAllowed(app, m)) return;
+  const at = Date.now();
+  const action = reconcileChatNotice(recent.get(app), source, at);
+  if (action === "ignore") return;
+  recent.set(app, { source, at });
+  if (action === "upgrade") return;
+  dismissChat();
+  chatPopping.set({ app, id: at + "-" + nextId++ });
+  chatTimer = window.setTimeout(dismissChat, POP_MS);
+}
+
+async function flash(app: ChatApp) {
+  const m = await moment();
+  const s = settings.get().notices;
+  if (!s.enabled || !s.chatBubbles) return;
+  if (!Object.entries(s.apps).some(([id, name]) => chatAppFor(id, name) === app)) {
+    const apps = rememberApp(s.apps, chatNoticeId(app), CHAT_APP_NAMES[app]);
+    updateSettings((cur) => ({ notices: { ...cur.notices, apps } }));
+  }
+  showChat(app, "chat", m);
+}
+
 function ingest(input: IncomingNotice, m: Moment) {
   const s = settings.get().notices;
   if (!s.enabled) return;
@@ -119,7 +167,9 @@ function ingest(input: IncomingNotice, m: Moment) {
   history.set((list) => addNotice(list, n, Date.now()));
   // The newest notice takes the closed notch; an update with the same replace key refreshes it there, without a sound.
   if (where === "pop") {
-    pop(n);
+    const chat = s.chatBubbles && !noWinApis && input.source === "windows" && chatAppFor(input.appId, input.appName);
+    if (chat) showChat(chat, "windows", m);
+    else pop(n);
     if (!inPlace) playNoticeSound(soundFor(s, input.appId));
   }
 }
@@ -309,11 +359,38 @@ export function startNotices() {
   noticeSource.onPart(receivePart);
   noticeSource.onAsk(receiveAsk);
   noticeSource.onAskClosed((id) => asks.set((list) => removeAsk(list, id)));
-  windowShell.onHidden((hidden) => (windowHidden = hidden));
+  windowShell.onHidden((hidden) => {
+    windowHidden = hidden;
+    if (hidden) dismissChat();
+  });
+  let active = false;
+  let sync = Promise.resolve();
+  let listen: Promise<void> | undefined;
+  const applyChat = () => {
+    const { enabled, chatBubbles } = settings.get().notices;
+    const on = enabled && chatBubbles && !noWinApis;
+    if (on !== active) {
+      active = on;
+      if (on) listen ??= chatAttention.onSignal(flash).catch(() => {});
+      sync = sync.then(() => listen).then(() => chatAttention.configure(on)).catch(() => { active = false; });
+    }
+    if (!on) recent.clear();
+    const chat = chatPopping.get();
+    if (chat) void moment().then((m) => {
+      if (chatPopping.get() === chat && !chatAllowed(chat.app, m)) dismissChat();
+    });
+  };
+  applyChat();
+  settings.subscribe(applyChat);
+  focusMode.subscribe(applyChat);
+  screen.subscribe(applyChat);
   refreshStatus();
   // A notice on screen goes as soon as presentation mode starts or an app goes fullscreen; open questions go when presenting starts.
   const hideWhenPresenting = () => {
-    if ((presentingNow() || fullscreen.get()) && popping.get()) dismissPop();
+    if (presentingNow() || fullscreen.get()) {
+      if (popping.get()) dismissPop();
+      if (chatPopping.get()) dismissChat();
+    }
     if (presentingNow()) asks.get().forEach((a) => answerAsk(a.id, null));
   };
   privacy.subscribe(hideWhenPresenting);

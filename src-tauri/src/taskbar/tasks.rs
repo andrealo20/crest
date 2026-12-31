@@ -1127,7 +1127,7 @@ unsafe fn attached(window: HWND) {
 /// SetForegroundWindow had left down (issue #94); refused again, as on Windows 10 (#138), it is brought forward with this
 /// thread attached to the input of the window in front (`attached`). Still "refused" when it is not in front after that. Not for
 /// a hung app, which those would wait on, and only off the main thread (`taskbar_window`), as it may wait a moment on the app.
-fn bring(hwnd: HWND) -> Result<(), String> {
+pub(crate) fn bring(hwnd: HWND) -> Result<(), String> {
     activate(hwnd).or_else(|refused| unsafe {
         if IsHungAppWindow(hwnd).as_bool() {
             return Err(refused);

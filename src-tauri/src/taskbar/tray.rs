@@ -615,6 +615,30 @@ pub fn taskbar_tray_click(key: String, button: String, rect: HitRect, window: We
     Ok(())
 }
 
+/// Restore a running client through its own registered icon. Do not hold the icon lock
+/// while verifying its process or notifying another window.
+pub(crate) fn open_chat(pids: &std::collections::HashSet<u32>, verify: impl Fn(u32) -> bool) -> Result<(), String> {
+    let entries = store().icons.iter()
+        .filter(|e| !e.hidden && e.callback != 0 && pids.contains(&e.owner_pid))
+        .map(|e| (e.hwnd, e.uid, e.callback, e.version, e.owner_pid))
+        .collect::<Vec<_>>();
+    let mut point = windows::Win32::Foundation::POINT::default();
+    unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut point) }.map_err(|e| e.to_string())?;
+    for (raw, uid, callback, version, owner) in entries {
+        let hwnd = handle(raw);
+        if !verify(owner) || window_pid(hwnd) != owner { continue; }
+        unsafe {
+            let _ = AllowSetForegroundWindow(owner);
+            for msg in traywire::click_messages(Button::Double, version) {
+                let (w, l) = traywire::callback_args(version, uid, msg, point.x, point.y);
+                SendNotifyMessageW(hwnd, callback, WPARAM(w), LPARAM(l)).map_err(|e| e.to_string())?;
+            }
+        }
+        return Ok(());
+    }
+    Err("gone".into())
+}
+
 /// A Win32 pop-up menu shown or closed (mod.rs): once the last one of the app a right click waits on has closed, submenus
 /// included, that bar hears `taskbar://menu-end`. An app that draws its menu as a window of its own fires none of these.
 pub(super) fn on_menu(start: bool, hwnd: HWND) {
