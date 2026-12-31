@@ -7,6 +7,7 @@ import { isNotchWindow } from "../../lib/windowKind";
 import { demo } from "../../dev/showcase-data";
 import { settings } from "../../settings/store";
 import { barShows, onBarShows } from "../taskbar/barPanels";
+import { awakeIds, desktopWidgets, optionsFor, sleepingWidgets, widgetOptions } from "../desktop-widgets/store";
 import { LEAD, cacheKey, closedIndex, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, manualEntryKey, normalizeManualLyrics, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, sungIndex, untilNext, withExtra, type ClosedLyricPair, type Found, type LrclibRecord, type LyricLine, type Lyrics, type ManualLyricsMap, type SungAt } from "./lrc";
 import { CACHE_PREFIX, createLyricsCache, type CacheEntry } from "./lyricsCache";
 import { enabledSources, firstFound, type LyricSourceId } from "./lyricSources";
@@ -265,13 +266,19 @@ export function useLyrics(np: NowPlaying | null, enabled: boolean): LyricsState 
 let barSong: string | null = null;
 let barCounted = false;
 let stopBar = () => {};
+let desktopLyrics = false;
+
+function followDesktopLyrics() {
+  desktopLyrics = awakeIds("music").some((id) => optionsFor(id).lyrics);
+  followBar();
+}
 
 /** Runs on whatever can change the song a bar's lyrics need (the panel, the settings, the song, manual lyrics) and skips online lookup when saved text exists. */
 function followBar() {
   const np = media.get();
   const music = settings.get().music;
   const order = enabledSources(music.lyricSources);
-  const active = barShows("media") && music.lyricsOpen && !!np && np.title.trim() !== "";
+  const active = (desktopLyrics || (barShows("media") && music.lyricsOpen)) && !!np && np.title.trim() !== "";
   const mKey = active ? manualKey(np) : null;
   const manualRaw = mKey ? manualLyrics.get()[mKey] ?? "" : "";
   const manual = manualRaw ? parseManualLyrics(manualRaw) : null;
@@ -289,6 +296,10 @@ function followBar() {
 
 if (isNotchWindow) {
   onBarShows("media", followBar);
+  desktopWidgets.subscribe(followDesktopLyrics);
+  sleepingWidgets.subscribe(followDesktopLyrics);
+  widgetOptions.subscribe(followDesktopLyrics);
+  followDesktopLyrics();
   settings.subscribe(followBar);
   media.subscribe(followBar);
   manualLyrics.subscribe(followBar);

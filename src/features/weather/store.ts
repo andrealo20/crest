@@ -1,3 +1,4 @@
+import { activeIds, desktopWidgets, kindOf, optionsFor, readsWidgetData, sleepingWidgets, widgetOptions, type WidgetOptions } from "../desktop-widgets/store";
 import { isNotchWindow } from "../../lib/windowKind";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -357,6 +358,68 @@ function useSavedForecast(): Forecast | null {
  */
 export const useForecast: (everyMs?: number, on?: boolean) => Forecast | null | "error" = isNotchWindow ? useLoadedForecast : useSavedForecast;
 
+// The notch still owns all requests. Additional cities share one reading per coordinate
+// across desktop windows and must never replace the notch's selected city.
+const cities = createStore<Record<string, SavedForecast<Forecast> | "error">>({}, readsWidgetData("weather") ? { persist: "desktop-weather" } : {});
+const cityKey = (p: { lat: number; lon: number }) => `${p.lat},${p.lon}`;
+let desktopLocal = false;
+let citySet = "";
+let cityTimer = 0;
+let cityRun = 0;
+
+export function useDesktopForecast(place: WidgetOptions["weather"]) {
+  const local = useSavedForecast();
+  const all = cities.use();
+  if (!place) return local;
+  const key = cityKey(place);
+  const item = all[key];
+  return item === "error" ? item : shownForecast(item ?? null, key, Date.now(), dayAt(Date.now(), item?.data.offset));
+}
+
+function followDesktopWeather(force = false) {
+  const places = new Map<string, NonNullable<WidgetOptions["weather"]>>();
+  const configured = new Set<string>();
+  desktopLocal = false;
+  for (const id of activeIds(desktopWidgets.get())) {
+    if (kindOf(id) !== "weather") continue;
+    const place = optionsFor(id).weather;
+    if (place) configured.add(cityKey(place));
+    if (sleepingWidgets.get().has(id)) continue;
+    if (place) places.set(cityKey(place), place);
+    else desktopLocal = true;
+  }
+  followBars();
+  const keys = JSON.stringify([[...configured].sort(), [...places.keys()].sort()]);
+  if (citySet === keys && !force) return;
+  citySet = keys;
+  const run = ++cityRun;
+  window.clearTimeout(cityTimer);
+  // Keep the last good reading for a sleeping city, even across a restart.
+  const saved = Object.fromEntries(Object.entries(cities.get()).filter(([key]) => configured.has(key)));
+  if (!places.size) {
+    if (Object.keys(cities.get()).length !== Object.keys(saved).length) cities.set(saved);
+    return;
+  }
+  async function refresh() {
+    let retry = false;
+    const readings = await Promise.all([...places].map(async ([key, place]) => {
+      try {
+        const data = await loadForecast(place.lat, place.lon);
+        const at = data.savedAt ?? cache.get(key)?.at ?? Date.now();
+        return [key, { key, data, at }] as const;
+      } catch {
+        retry = true;
+        const saved = cities.get()[key];
+        return [key, saved && saved !== "error" && savedForecast(saved, key, Date.now(), dayAt(Date.now(), saved.data.offset)) ? saved : "error"] as const;
+      }
+    }));
+    if (run !== cityRun) return;
+    cities.set({ ...saved, ...Object.fromEntries(readings) });
+    cityTimer = window.setTimeout(refresh, retry ? 30_000 : FRESH_MS);
+  }
+  void refresh();
+}
+
 /** Overview shows the weather in its header unless that part is switched off (overview/parts.ts). */
 const overviewWeather = () => settings.get().productivity.overview.weather;
 
@@ -395,7 +458,9 @@ function loadForBars() {
 /** Starts when a bar begins to show the weather or the place changes, and stops when none shows it; the settings notify on any change. */
 function followBars() {
   const p = settings.get().weather;
-  const key = !barShows("weather") && !(barShows("overview") && overviewWeather()) ? "" : p ? `${p.lat},${p.lon}` : "?";
+  const desktop = desktopLocal;
+  const wanted = desktop || barShows("weather") || (barShows("overview") && overviewWeather());
+  const key = !wanted ? "" : `${desktop}|${p ? `${p.lat},${p.lon}` : "?"}`;
   if (key === barKey) return;
   barKey = key;
   loadForBars();
@@ -406,6 +471,11 @@ if (isNotchWindow) {
   onBarShows("weather", followBars);
   onBarShows("overview", followBars);
   settings.subscribe(followBars);
+  desktopWidgets.subscribe(() => followDesktopWeather());
+  sleepingWidgets.subscribe(() => followDesktopWeather());
+  widgetOptions.subscribe(() => followDesktopWeather());
+  followDesktopWeather();
   // Back online, the tool looks the place up or reads the forecast again (useLoadedForecast): so does the load for the bars.
   window.addEventListener("online", loadForBars);
+  window.addEventListener("online", () => followDesktopWeather(true));
 }

@@ -16,11 +16,23 @@ pub enum Pick {
 /// The chosen path, None when cancelled.
 #[cfg(windows)]
 pub async fn pick(what: Pick, window: &WebviewWindow) -> Option<String> {
+    pick_windows(what, window, false).await?.into_iter().next()
+}
+
+/// Collect a selection including shortcuts themselves, starting on the desktop.
+#[cfg(windows)]
+pub async fn pick_desktop_files(window: &WebviewWindow, dir: Option<PathBuf>, folders: bool) -> Vec<String> {
+    let what = if folders { Pick::Folder } else { Pick::File { name: "", exts: &["*"], dir } };
+    pick_windows(what, window, true).await.unwrap_or_default()
+}
+
+#[cfg(windows)]
+async fn pick_windows(what: Pick, window: &WebviewWindow, multiple: bool) -> Option<Vec<String>> {
     let owner = window.hwnd().ok()?.0 as isize;
     let (tx, rx) = tokio::sync::oneshot::channel();
     // The dialog needs a thread of its own in a single-threaded COM apartment.
     std::thread::spawn(move || {
-        let _ = tx.send(dialog(what, owner));
+        let _ = tx.send(dialog(what, owner, multiple));
     });
     rx.await.ok().flatten()
 }
@@ -86,10 +98,11 @@ fn applescript(what: Pick) -> String {
 
 
 #[cfg(windows)]
-fn dialog(what: Pick, owner: isize) -> Option<String> {
+fn dialog(what: Pick, owner: isize, multiple: bool) -> Option<Vec<String>> {
     use windows::core::{HSTRING, PCWSTR};
     use windows::Win32::Foundation::HWND;
-    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::FOS_ALLOWMULTISELECT;
     use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
     use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName, FOS_FORCEFILESYSTEM, FOS_NODEREFERENCELINKS, FOS_PICKFOLDERS, SIGDN_FILESYSPATH};
     // The filter's texts, alive until the dialog is gone.
@@ -107,8 +120,12 @@ fn dialog(what: Pick, owner: isize) -> Option<String> {
         let result = (|| {
             let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
             let mut options = dialog.GetOptions().ok()? | FOS_FORCEFILESYSTEM;
+            if multiple {
+                options |= FOS_ALLOWMULTISELECT;
+            }
             match &filter {
                 None => options |= FOS_PICKFOLDERS,
+                Some(_) if multiple => options |= FOS_NODEREFERENCELINKS,
                 Some((label, spec)) => {
                     dialog.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(label.as_ptr()), pszSpec: PCWSTR(spec.as_ptr()) }]).ok()?;
                 }
@@ -123,10 +140,15 @@ fn dialog(what: Pick, owner: isize) -> Option<String> {
             dialog.SetOptions(options).ok()?;
             // Cancelling returns an error.
             dialog.Show(Some(HWND(owner as *mut _))).ok()?;
-            let path = dialog.GetResult().ok()?.GetDisplayName(SIGDN_FILESYSPATH).ok()?;
-            let text = path.to_string().ok();
-            CoTaskMemFree(Some(path.0 as _));
-            text
+            if !multiple {
+                let item = dialog.GetResult().ok()?;
+                return Some(vec![crate::launcher::display_name(&item, SIGDN_FILESYSPATH)?]);
+            }
+            let files = dialog.GetResults().ok()?;
+            Some((0..files.GetCount().ok()?).filter_map(|index| {
+                let item = files.GetItemAt(index).ok()?;
+                crate::launcher::display_name(&item, SIGDN_FILESYSPATH)
+            }).collect())
         })();
         CoUninitialize();
         result

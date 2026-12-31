@@ -21,6 +21,8 @@ registerHooks({
 export const createStore = <T>(value: T) => makeStore<T>(value, null);
 /** Nothing is polled on a Mac: the readings come from the test. */
 export const isMac = true;
+export const desktopMetrics = () => new Set<string>();
+export const desktopWidgets = createStore({}), sleepingWidgets = createStore(new Set()), widgetOptions = createStore({});
 export const liveSession = createStore({ locked: false, asleep: false });
 export const settings = createStore({}), barParts = createStore([]);
 export const rowVisible = createStore(false), fullscreen = createStore(false), fullscreenAny = createStore(false);

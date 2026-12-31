@@ -80,7 +80,14 @@ pub fn copy_files(paths: Vec<String>) -> Result<(), String> {
 
 /// Preview for image files (PNG data URL), otherwise None.
 #[tauri::command]
-pub async fn file_preview(path: String) -> Option<String> {
+pub async fn file_preview(path: String, window: tauri::WebviewWindow) -> Option<String> {
+    // A full camera photo can occupy tens of MiB during thumbnail creation.
+    // Limit simultaneous albums without delaying interactive previews elsewhere.
+    static PHOTO_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+    let photo = window.label().starts_with("desktop-widget-photos");
+    let _permit = if photo {
+        Some(PHOTO_SLOTS.acquire().await.ok()?)
+    } else { None };
     tauri::async_runtime::spawn_blocking(move || {
         let p = Path::new(&path);
         crate::clipboard::is_image_file(p).then(|| crate::clipboard::file_thumbnail(p)).flatten()

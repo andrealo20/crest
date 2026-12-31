@@ -1,3 +1,5 @@
+import { desktopMetrics, desktopWidgets, sleepingWidgets, widgetOptions } from "../desktop-widgets/store";
+import { liveSession } from "../../notch/glass/live";
 import { useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { language } from "../../i18n";
@@ -292,7 +294,14 @@ export function WidgetSources(): ReactNode {
   const told = barParts.use();
   const media = barMedia.use();
   const shown = live ? told : [];
-  return barSources(shown, media, weatherWanted(shown, variants)).map((id) => {
+  desktopWidgets.use();
+  sleepingWidgets.use();
+  widgetOptions.use();
+  const session = liveSession.use();
+  const active = new Set(barSources(shown, media, weatherWanted(shown, variants)));
+  if (session.locked || session.asleep) active.delete("disk");
+  else if (desktopMetrics().has("disk")) active.add("disk");
+  return [...active].map((id) => {
     const Source = SOURCES[id];
     return Source && <Source key={id} />;
   });

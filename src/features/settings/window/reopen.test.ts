@@ -22,6 +22,7 @@ const store = <T>(value: T) => makeStore<T>(value, null);
 
 export const nav = store<{ tabId: string; section: string | null }>({ tabId: "media", section: null });
 export const settingsQuery = store<string | null>(null);
+export const selectedDesktopWidget = store<string | null>(null);
 export const savedPage = store({ scope: "notch", notch: "general" });
 export const install = store<{ phase: string; staged: unknown; error: string | null }>({ phase: "idle", staged: null, error: null });
 export const soundFileError = store<string | null>(null);
@@ -70,11 +71,12 @@ test("the page closes once per close and reopens only after one; the first open 
 test("a window that opens again keeps nothing of its last use, except a plugin still installing", async () => {
   const t = bus();
   await page(t);
-  const own = { nav, settingsQuery, savedPage, install, soundFileError, requestFailed, downloadFailed, engine, fps };
+  const own = { nav, settingsQuery, savedPage, selectedDesktopWidget, install, soundFileError, requestFailed, downloadFailed, engine, fps };
   const values = () => Object.entries(own).map(([name, s]) => [name, s.get()]);
   const fresh = values();
   nav.set({ tabId: "setup", section: "updates" });
   settingsQuery.set("dock");
+  selectedDesktopWidget.set("clock");
   savedPage.set({ scope: "pomelo", notch: "updates" });
   install.set({ phase: "confirm", staged: { token: "1" }, error: null });
   soundFileError.set("format");

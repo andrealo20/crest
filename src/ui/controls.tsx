@@ -402,6 +402,7 @@ export function M3Layers() {
 
 /** Small text button (secondary, tonal under Material) or filled (primary). */
 export function Button(props: {
+  type?: "button" | "submit";
   children: ReactNode;
   onClick?: () => void;
   primary?: boolean;
@@ -413,6 +414,7 @@ export function Button(props: {
   const press = props.disabled ? {} : tap;
   return (
     <motion.button
+      type={props.type}
       onClick={props.onClick}
       disabled={props.disabled}
       {...press}

@@ -1,3 +1,5 @@
+import { tauriTransport } from "../lib/tauriTransport";
+import { t } from "../i18n";
 import { useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -14,7 +16,9 @@ import { demo } from "../dev/showcase-data";
  * `dragging` drives the notch (opens on the Shelf), `dropped` holds the paths
  * the Shelf takes and then clears.
  */
-export const drop = createStore<{ dragging: boolean; dropped: string[] | null }>({ dragging: false, dropped: null });
+export const fileDropHint = () => t("Datei zuerst lokal speichern");
+export const onFileDropRejected = (report: () => void) => tauriTransport.listen("file-drop://rejected", report);
+export const drop = createStore<{ dragging: boolean; dropped: string[] | null; rejected?: boolean }>({ dragging: false, dropped: null });
 
 /**
  * A drag out of the Shelf or the Clipboard is running: its own drop overlay and drops back stay quiet, and it doesn't count as a quick

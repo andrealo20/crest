@@ -761,9 +761,13 @@ pub(crate) fn icon_png(id: &str) -> Option<String> {
 
 /// A shell item's icon as a PNG data URL.
 pub(crate) fn item_png(item: &IShellItem) -> Option<String> {
+    item_png_at_size(item, ICON_PX)
+}
+
+pub(crate) fn item_png_at_size(item: &IShellItem, pixels: i32) -> Option<String> {
     unsafe {
         let factory: IShellItemImageFactory = item.cast().ok()?;
-        let bitmap = factory.GetImage(SIZE { cx: ICON_PX, cy: ICON_PX }, SIIGBF_ICONONLY).ok()?;
+        let bitmap = factory.GetImage(SIZE { cx: pixels, cy: pixels }, SIIGBF_ICONONLY).ok()?;
         let png = bitmap_to_png(bitmap);
         let _ = DeleteObject(bitmap.into());
         Some(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(png?)))

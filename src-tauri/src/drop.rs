@@ -37,7 +37,14 @@ pub fn install_bar(window: &WebviewWindow) {
     });
 }
 
-/// Runs `f` with the paths of the files the page sends with `message`; nothing for no file.
+/// Deliver the selection only to the receiving folder, including directories as single items.
+pub fn install_folder(window: &WebviewWindow) {
+    on_message(window, "desktop-folder-drop", |w, paths| {
+        let _ = w.emit_to(tauri::EventTarget::webview_window(w.label()), "desktop-widget://drop", paths);
+    });
+}
+
+/// Reply to the originating window if WebView2 accepted a transfer but supplied no local paths.
 fn on_message(window: &WebviewWindow, message: &'static str, f: impl Fn(&WebviewWindow, Vec<String>) + Send + 'static) {
     let target = window.clone();
     let _ = window.with_webview(move |webview| unsafe {
@@ -54,7 +61,9 @@ fn on_message(window: &WebviewWindow, message: &'static str, f: impl Fn(&Webview
                 return Ok(());
             }
             let paths = paths(&args);
-            if !paths.is_empty() {
+            if paths.is_empty() {
+                let _ = target.emit_to(tauri::EventTarget::webview_window(target.label()), "file-drop://rejected", ());
+            } else {
                 let paths = match target.path().picture_dir() {
                     Ok(pictures) => crate::clip_drag::keep_dropped(&crate::clip_drag::root(), &pictures.join("Crest"), paths),
                     Err(_) => paths,
