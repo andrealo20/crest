@@ -301,6 +301,43 @@
     pointer-events: auto;
   }
 }
+.dw-overlay {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  outline: none;
+  pointer-events: none;
+  text-shadow: none;
+  transition: background-color .16s;
+}
+.dw-overlay[data-open="true"] { background-color: #0002; pointer-events: auto; }
+.dw-popup {
+  width: min(194px, calc(100% - 10px));
+  position: absolute;
+  padding: 4px;
+  border-radius: 17px;
+  color: var(--dw-panel-label);
+  background: var(--dw-panel);
+  box-shadow: 0 5px 18px #0003, inset 0 0 0 1px #8883;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.dw-command {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding-inline: 9px;
+  border-radius: 11px;
+  text-align: start;
+  cursor: pointer;
+}
+.desktop-widget-frame:not([data-size="l"]) .dw-command { height: 25px; font-size: 12px; }
+.dw-command span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dw-command span { flex: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   .desktop-widget-frame, .desktop-widget-frame * { transition: none !important; animation: none !important; }

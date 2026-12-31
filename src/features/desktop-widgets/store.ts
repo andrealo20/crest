@@ -3,7 +3,7 @@ import { tauriTransport } from "../../lib/tauriTransport";
 import { windowKind } from "../../lib/windowKind";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-export const WIDGET_IDS = ["clock", "calendar", "weather", "music", "system", "notes", "photos", "reminders", "ssh"] as const;
+export const WIDGET_IDS = ["folder", "clock", "calendar", "weather", "music", "system", "notes", "photos", "reminders", "ssh"] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 export type Instance = string;
 export type WidgetSize = "s" | "m" | "l";
@@ -28,6 +28,10 @@ export interface WidgetOptions {
   folder: string;
   interval: number;
   metrics: string[];
+  iconSize: number;
+  showNames: boolean;
+  sort: "manual" | "name" | "modified" | "created";
+  collapsed: boolean;
 }
 
 export interface DesktopPrefs {
@@ -46,10 +50,11 @@ export interface DesktopPrefs {
 const baseOptions: WidgetOptions = {
   size: "m", locked: false, title: "", clockStyle: "digital", zone: "", weather: null, lyrics: true,
   noteColor: "glass", noteSize: 14, folder: "", interval: 30,
-  metrics: ["cpu", "ram", "gpu", "disk", "battery", "network"],
+  metrics: ["cpu", "ram", "gpu", "disk", "battery", "network"], iconSize: 38, showNames: false,
+  sort: "manual", collapsed: false,
 };
 export const widgetSizes: Record<WidgetId, readonly WidgetSize[]> = {
-  clock: ["s", "m"], calendar: ["s", "m", "l"], weather: ["s", "m", "l"],
+  folder: ["s", "m", "l"], clock: ["s", "m"], calendar: ["s", "m", "l"], weather: ["s", "m", "l"],
   music: ["m"], system: ["m", "l"], notes: ["m", "l"], photos: ["m", "l"], reminders: ["m", "l"], ssh: ["m"],
 };
 
@@ -65,7 +70,7 @@ export const desktopPrefs = createStore<DesktopPrefs>({
 }, { persist: "desktop-preferences" });
 
 // The first instance retains the original key, including its remembered position.
-// Avoid copying the notes and saved layouts into unrelated WebViews.
+// Avoid copying the folder index, notes and saved layouts into unrelated WebViews.
 const card = windowKind === "desktop-widget" && "__TAURI_INTERNALS__" in window
   ? widgetIdOf(getCurrentWindow().label) : undefined;
 export function readsWidgetData(kind?: WidgetId) {
@@ -79,6 +84,7 @@ function persistFor(persist: string, kind?: WidgetId) {
 export const desktopWidgets = createStore<Enabled>({}, { persist: "desktop-widgets" });
 export const widgetPositions = createStore<Record<string, WidgetPosition>>({}, persistFor("desktop-widget-positions"));
 export const widgetOptions = createStore<Record<string, WidgetOptions>>({}, { persist: "desktop-widget-options" });
+export const folderItems = createStore<Record<string, string[]>>({}, persistFor("desktop-folder-items", "folder"));
 
 export function kindOf(id: string): WidgetId {
   return id.split("-", 1)[0] as WidgetId;
@@ -123,6 +129,11 @@ export function optionsFor(id: Instance, options = widgetOptions.get()): WidgetO
   return resolveOptions(id, options?.[id]);
 }
 
+export function folderIconSize(options: WidgetOptions) {
+  const limit = options.showNames && (options.collapsed || options.size !== "l") ? 36 : 44;
+  return { limit, pixels: Math.min(options.iconSize, limit) };
+}
+
 export function useWidgetOptions(id: Instance) {
   return optionsFor(id, widgetOptions.use());
 }
@@ -135,7 +146,20 @@ export function patchDesktop(patch: Partial<DesktopPrefs>) {
   desktopPrefs.set((current) => ({ ...current, ...patch }));
 }
 
+function without<T>(all: Record<string, T>, id: string) {
+  const result = { ...all };
+  delete result[id];
+  return result;
+}
+
 export function setWidgetEnabled(id: Instance, on: boolean) {
+  if (!on && kindOf(id) === "folder") {
+    desktopWidgets.set((all) => without(all, id));
+    widgetOptions.set((all) => without(all, id));
+    widgetPositions.set((all) => without(all, id));
+    folderItems.set((all) => without(all, id));
+    return;
+  }
   desktopWidgets.set((cur) => ({ ...cur, [id]: on }));
 }
 
@@ -162,7 +186,7 @@ export function saveWidgetPosition(payload: unknown) {
 interface Layout {
   name: string;
   positions: Record<string, WidgetPosition>;
-  cards: Record<string, Pick<WidgetOptions, "size" | "locked">>;
+  cards: Record<string, Pick<WidgetOptions, "size" | "locked" | "collapsed">>;
 }
 export const layouts = createStore<Layout[]>([], persistFor("desktop-layouts"));
 // A requested location is transient. Only desktop-widget://moved writes the
@@ -180,8 +204,8 @@ export function saveLayout(name: string) {
   if (!name) return;
   const layout: Layout = { name, positions: {}, cards: {} };
   for (const id of activeIds(desktopWidgets.get())) {
-    const { size, locked } = optionsFor(id);
-    layout.cards[id] = { size, locked };
+    const { size, locked, collapsed } = optionsFor(id);
+    layout.cards[id] = { size, locked, collapsed };
     const position = widgetPositions.get()[id];
     if (position) layout.positions[id] = position;
   }

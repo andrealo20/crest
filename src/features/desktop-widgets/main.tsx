@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense, useEffect, useRef, type PointerEvent, type CSSProperties } from "react";
+import { lazy, StrictMode, Suspense, useEffect, useRef, useState, type PointerEvent, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { animate, MotionConfig } from "motion/react";
 import { springs } from "../../design/motion";
@@ -13,10 +13,11 @@ import { activeTheme, startThemes } from "../themes/store";
 import { alignment, followDesktopWidget, requestDesktopWidgetAction, visibility } from "./bridge";
 import { DesktopWidgetGlass } from "./DesktopWidgetGlass";
 import { desktopPrefs, kindOf, useWidgetOptions, widgetIdOf } from "./store";
-import { WidgetControls } from "./WidgetControls";
+import { WidgetControls, type Panel } from "./WidgetControls";
 import { WidgetResize } from "./WidgetResize";
 import "./window.css";
 
+const DesktopFolder = lazy(() => import("./Folder").then((m) => ({ default: m.DesktopFolder })));
 const DesktopSshWidget = lazy(() => import("./ssh").then((m) => ({ default: m.DesktopSshWidget })));
 const DesktopWidgetCard = lazy(() => import("./cards").then((m) => ({ default: m.DesktopWidgetCard })));
 
@@ -27,8 +28,10 @@ function WidgetWindow({ id }: { id: string }) {
   const kind = kindOf(id);
   const state = visibility.use();
   const align = alignment.use();
+  const [panel, show] = useState<Panel>(null);
+  const [editing, edit] = useState(false);
   const content = useRef<HTMLDivElement>(null);
-  const size = options.size;
+  const size = options.collapsed ? "s" : options.size;
   const previousSize = useRef(size);
   useEffect(() => {
     if (previousSize.current === size) return;
@@ -50,7 +53,7 @@ function WidgetWindow({ id }: { id: string }) {
   } as CSSProperties;
   const origin = useRef<{ id: number; x: number; y: number } | null>(null);
   const start = (e: PointerEvent) => {
-    if (locked || e.button !== 0 || !(e.target instanceof Element) ||
+    if (locked || panel || e.button !== 0 || !(e.target instanceof Element) ||
         e.target.closest("button,input,textarea,select,a,[contenteditable],[data-no-drag]")) return;
     origin.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
   };
@@ -72,15 +75,16 @@ function WidgetWindow({ id }: { id: string }) {
         <div className="desktop-widget-surface" data-size={size} data-glass-ink={dark ? "light" : "dark"}>
           <DesktopWidgetGlass prefs={prefs} dark={dark} paused={paused || state.covered}
             sleeping={state.sleeping} battery={state.battery} dragging={align.dragging} />
-          <div className="dw-content" ref={content}>
+          <div className="dw-content" inert={!!panel} ref={content}>
             <Suspense fallback={null}>
-              {kind === "ssh"
+              {kind === "folder" ? <DesktopFolder id={id} options={options} show={show} editing={editing} edit={edit} />
+                : kind === "ssh"
                   ? <DesktopSshWidget instance={id} paused={paused} openSettings={() => void requestDesktopWidgetAction({ kind: "settings" }).catch(console.error)} />
                   : <DesktopWidgetCard id={kind} instance={id} paused={paused} />}
             </Suspense>
           </div>
-          {!locked && !align.dragging && <WidgetResize kind={kind} size={size} />}
-          <WidgetControls />
+          {!locked && !editing && !panel && !align.dragging && !options.collapsed && <WidgetResize kind={kind} size={size} />}
+          <WidgetControls folder={kind === "folder"} panel={panel} show={show} />
         </div>
       </div>
     </MotionConfig>

@@ -6,7 +6,7 @@ import { Button, Group, Row, Segmented, Select, Slider, Switch } from "../../ui/
 import { FolderOpen } from "../../ui/iconset";
 import { allZones, cityName } from "../clocks/zones";
 import { PlaceSearch } from "../weather/WeatherView";
-import { type WidgetId, type WidgetOptions } from "./store";
+import { folderIconSize, type WidgetId, type WidgetOptions } from "./store";
 
 type Choices = { options: WidgetOptions; patch: (patch: Partial<WidgetOptions>) => void };
 
@@ -81,8 +81,39 @@ function PhotoOptions({ options, patch }: Choices) {
   );
 }
 
+function FolderOptions({ options, patch }: Choices) {
+  const { pixels, limit } = folderIconSize(options);
+  const names = t("Symbolnamen anzeigen");
+  const collapsed = t("Sammelordner einklappen");
+  return (
+    <Group>
+      <Row icon="category" label={t("Sortieren nach")}>
+        <Select width="w-36" value={options.sort} onChange={(sort) => patch({ sort })}
+          options={[
+            { value: "manual", label: t("Manuell") }, { value: "name", label: t("Name") },
+            { value: "modified", label: t("Änderungsdatum") },
+            { value: "created", label: t("Erstellungsdatum") },
+          ]} />
+      </Row>
+      <Row label={t("Symbolgröße")} icon="grid_view">
+        <div className="flex w-52 items-center gap-2">
+          <Slider label={t("Symbolgröße")} value={pixels} min={24} max={limit} step={2} onChange={(iconSize) => patch({ iconSize })} />
+          <span className="tabular w-10 text-end text-caption text-label-2">{pixels} px</span>
+        </div>
+      </Row>
+      <Row icon="label" label={names}>
+        <Switch label={names} checked={options.showNames} onChange={(showNames) => patch({ showNames })} />
+      </Row>
+      <Row icon="layers" label={collapsed}>
+        <Switch label={collapsed} checked={options.collapsed} onChange={(value) => patch({ collapsed: value })} />
+      </Row>
+    </Group>
+  );
+}
+
 export function WidgetChoices({ kind, options, patch }: Choices & { kind: WidgetId }) {
   switch (kind) {
+    case "folder": return <FolderOptions options={options} patch={patch} />;
     case "clock": return <ClockOptions options={options} patch={patch} />;
     case "weather": return <WeatherOptions options={options} patch={patch} />;
     case "photos": return <PhotoOptions options={options} patch={patch} />;

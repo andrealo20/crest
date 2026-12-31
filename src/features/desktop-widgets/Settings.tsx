@@ -8,6 +8,7 @@ import { isNative, noWinApis } from "../../platform/native";
 import { Button, Group, Row, Segmented, Select, Slider, Switch, TextField } from "../../ui/controls";
 import { CaretLeft, GearSix, Plus, Trash } from "../../ui/iconset";
 import type { RowSymbol } from "../../ui/materialNames";
+import { RemoveWidgetButton } from "./RemoveWidgetButton";
 import { DesktopSshSettings } from "./ssh";
 import {
   WIDGET_IDS, activeIds, addWidget, applyLayout, deleteLayout, desktopPrefs, desktopWidgets,
@@ -28,6 +29,7 @@ export function desktopLink(section: string) {
 
 function labels(): Record<WidgetId, string> {
   return {
+    folder: t("Desktop-Sammelordner"),
     clock: t("Uhr"), calendar: t("Kalender"), weather: t("Wetter"),
     music: t("Musik"), system: t("Systemmonitor"), notes: t("Notizen"),
     photos: t("Fotos"), reminders: t("Erinnerungen"), ssh: "SSH",
@@ -175,10 +177,10 @@ function WidgetEditor({ id, enabled, options, onAdd, back }: {
         </button>
         <h3 className="grow text-body font-semibold text-label">{name}</h3>
         {enabled ? (
-          <button type="button" onClick={remove}
+          <RemoveWidgetButton key={id} folder={kind === "folder"} remove={remove}
             className="pressable flex h-8 items-center gap-1 rounded-full bg-fill-1 px-3 text-footnote text-red hover:bg-fill-2">
-            <Trash size={13} />{t("Widget entfernen")}
-          </button>
+            <Trash size={13} />{kind === "folder" ? t("Sammelordner auflösen") : t("Widget entfernen")}
+          </RemoveWidgetButton>
         ) : (
           <Button primary icon={Plus} onClick={() => onAdd(id, opts)}>{addLabel}</Button>
         )}
@@ -187,7 +189,7 @@ function WidgetEditor({ id, enabled, options, onAdd, back }: {
       <Group>
         {sizes.length > 1 && <Row label={t("Größe")} icon="aspect_ratio"
           hint={widgetDimensions(kind, opts.size).label}>
-          <Segmented id="desktop-size" label={t("Größe")} value={opts.size} onChange={(size) => patch({ size })}
+          <Segmented id="desktop-size" label={t("Größe")} value={opts.size} onChange={(size) => patch({ size, collapsed: false })}
             options={sizes.map((value) => ({ value, label: sizeLabels[value] }))} />
         </Row>}
         <Row label={t("Name")} icon="label">

@@ -9,6 +9,7 @@ import { THUMBS } from "../wallpapers/thumbs";
 import { sampleFeed } from "../taskbar/sampleFeed";
 import { plusPanelRim } from "../taskbar/glassPlus";
 import { CardSample, WeatherBody } from "./cards";
+import { FolderSample } from "./Folder";
 import { SshSample } from "./ssh";
 import { desktopPrefs, type WidgetId, type WidgetOptions } from "./store";
 import "./samples.css";
@@ -20,7 +21,7 @@ const snapshots = [
 
 /** Render the cards at desktop resolution. Inert keeps buttons in a real card out of the tab order. */
 export function WidgetSample({ kind, options, large }: Sample & { large?: boolean }) {
-  const size = options.size;
+  const size = kind === "folder" && options.collapsed ? "s" : options.size;
   const wide = kind === "weather" && size === "l";
   const scale = large ? { s: 0.9, m: 0.9, l: 0.68 } : { s: 0.6, m: 0.46, l: 0.3 };
   const { highlight } = desktopPrefs.use();
@@ -33,7 +34,8 @@ export function WidgetSample({ kind, options, large }: Sample & { large?: boolea
           style={{ width: wide ? 500 : size === "s" ? 148 : 324, height: size === "l" ? 324 : 148,
             transform: `scale(${scale[size]})`, "--dw-rim": rim?.boxShadow ?? "none" } as CSSProperties}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade}>
-          {kind === "ssh" ? <SshSample title={options.title} />
+          {kind === "folder" ? <FolderSample options={options} />
+            : kind === "ssh" ? <SshSample title={options.title} />
             : <div className="desktop-card" data-size={size} data-desktop-card={kind}>
               {kind === "weather" ? <WeatherPreview options={options} />
                 : kind === "photos" ? <PhotoSample title={options.title} />

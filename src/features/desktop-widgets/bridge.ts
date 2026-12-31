@@ -27,7 +27,11 @@ export type WidgetAction =
   | { kind: "seek"; position: number; appId: string; title: string }
   | { kind: "openTool"; tool: string }
   | { kind: "settings" | "remove" }
-  | { kind: "resize"; size: WidgetSize };
+  | { kind: "resize"; size: WidgetSize }
+  | { kind: "rename"; title: string }
+  | { kind: "collect"; paths: string[] }
+  | { kind: "openItem" | "releaseItem" | "dropItem"; path: string }
+  | { kind: "reorder"; paths: string[] };
 
 interface Reply { request: string; error: string | null }
 const RESULT = "desktop-widget://result";

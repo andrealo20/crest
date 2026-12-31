@@ -33,6 +33,12 @@ pub enum WidgetAction {
     Settings,
     Remove,
     Resize { size: String },
+    Rename { title: String },
+    Collect { paths: Vec<String> },
+    Reorder { paths: Vec<String> },
+    ReleaseItem { path: String },
+    OpenItem { path: String },
+    DropItem { path: String },
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -76,11 +82,14 @@ impl WidgetAction {
             Self::Seek { position, .. } => widget == "music" && position.is_finite(),
             Self::Settings | Self::Remove => true,
             Self::Resize { size } => match widget {
-                "calendar" | "weather" => matches!(size.as_str(), "s" | "m" | "l"),
+                "folder" | "calendar" | "weather" => matches!(size.as_str(), "s" | "m" | "l"),
                 "clock" => matches!(size.as_str(), "s" | "m"),
                 "system" | "notes" | "photos" | "reminders" => matches!(size.as_str(), "m" | "l"),
                 _ => false,
             },
+            Self::OpenItem { .. } | Self::DropItem { .. } | Self::ReleaseItem { .. } => widget == "folder",
+            Self::Rename { title } => widget == "folder" && title.chars().count() <= 64,
+            Self::Collect { paths } | Self::Reorder { paths } => widget == "folder" && paths.iter().all(|p| std::path::Path::new(p).is_absolute() && !p.contains('\0')),
             Self::OpenTool { tool } => matches!(
                 (widget, tool.as_str()),
                 ("clock", "clocks") | ("calendar", "calendar") | ("weather", "weather")

@@ -275,20 +275,35 @@ pub async fn taskbar_disk_open(window: WebviewWindow, letter: String, folder: Op
     tauri::async_runtime::spawn_blocking(move || {
         // Explorer opens Documents for a folder that is gone. Asked here, off the main thread, so a sleeping disk freezes no window,
         // and a card pulled meanwhile raises no dialog.
-        let _quiet = Quiet::new(false);
-        // No Windows name holds a quote, and one would end the argument.
-        if path.to_string_lossy().contains('"') || !path.is_dir() {
+        if !path_metadata(&path).is_ok_and(|meta| meta.is_dir()) {
             return Err("gone".to_string());
         }
-        // Quoted whole, as Explorer splits an unquoted path at a comma, and from the path itself: display() loses a name that is
-        // not valid UTF-16.
-        let mut arg = OsString::from("\"");
-        arg.push(&path);
-        arg.push("\"");
-        crate::opener().raw_arg(arg).spawn().map(|_| ()).map_err(|e| e.to_string())
+        open_checked_folder(&path)
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+pub(crate) fn path_metadata(path: &Path) -> std::io::Result<std::fs::Metadata> {
+    let _quiet = Quiet::new(false);
+    path.metadata()
+}
+
+/// The disk panel and desktop folders both hand an existing directory to Explorer.
+/// Quote the whole path, including commas, without losing non-UTF-8 names.
+fn folder_argument(path: &Path) -> Result<OsString, String> {
+    if !path.is_absolute() || path.to_string_lossy().contains('"') {
+        return Err("invalid-path".into());
+    }
+    let mut arg = OsString::from("\"");
+    arg.push(path);
+    arg.push("\"");
+    Ok(arg)
+}
+
+pub(crate) fn open_checked_folder(path: &Path) -> Result<(), String> {
+    let arg = folder_argument(path)?;
+    crate::opener().raw_arg(arg).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Scan now: the largest folders directly in a listed drive's root, or in a folder a scan of it listed, by its id. A level an earlier
@@ -517,6 +532,14 @@ mod tests {
     use super::*;
     use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_ARCHIVE, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_PINNED, FILE_ATTRIBUTE_REPARSE_POINT};
     use windows::Win32::System::Diagnostics::Debug::GetThreadErrorMode;
+
+    #[test]
+    fn explorer_gets_one_absolute_folder_argument() {
+        let path = Path::new(r"C:\桌面\文献, 2026");
+        assert_eq!(folder_argument(path).unwrap(), OsString::from(r#""C:\桌面\文献, 2026""#));
+        assert!(folder_argument(Path::new(r#"C:\folder"other"#)).is_err());
+        assert!(folder_argument(Path::new("relative")).is_err());
+    }
 
     #[test]
     fn only_listed_letters_open() {

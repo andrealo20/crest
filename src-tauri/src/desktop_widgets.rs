@@ -66,7 +66,7 @@ pub(crate) fn widget_kind(id: &str) -> Option<&str> {
     };
     match kind {
         "clock" | "calendar" | "weather" | "music" | "system" | "notes" | "photos"
-        | "reminders" | "ssh" => Some(kind),
+        | "reminders" | "ssh" | "folder" => Some(kind),
         _ => None,
     }
 }
@@ -130,7 +130,7 @@ struct Realized {
     window: WebviewWindow,
     hwnd: isize,
     motion: Arc<Motion>,
-    // Always the saved footprint, even during a resize preview.
+    // Always the saved footprint, even during a folder expansion or resize preview.
     target: Option<Layout>,
     slide_start: Option<Instant>,
     visibility: Option<Visibility>,
@@ -583,6 +583,7 @@ fn apply_layout(
 pub async fn desktop_widget_expand(
     window: WebviewWindow,
     open: bool,
+    rows: Option<u8>,
     resize: Option<bool>,
 ) -> Result<[i32; 6], String> {
     let id = window
@@ -593,9 +594,10 @@ pub async fn desktop_widget_expand(
     let resize = resize.unwrap_or(false);
     let size = match (resize, kind) {
         (true, "clock") => Size::M.dimensions(kind),
-        (true, "calendar" | "weather" | "system" | "notes" | "photos" | "reminders") => {
+        (true, "folder" | "calendar" | "weather" | "system" | "notes" | "photos" | "reminders") => {
             Size::L.dimensions(kind)
         }
+        (false, "folder") => (448., 92. + 90. * f64::from(rows.unwrap_or(4).clamp(2, 4))),
         _ => return Err("not-allowed".into()),
     };
     let mut host = HOST.lock().await;
@@ -717,6 +719,9 @@ fn build(app: &AppHandle, request: &WidgetRequest) -> Result<Realized, String> {
         builder = builder.data_directory(dir);
     }
     let window = builder.build().map_err(|error| error.to_string())?;
+    if widget_kind(id) == Some("folder") {
+        crate::drop::install_folder(&window);
+    }
     crate::display::keep_out_of_alt_tab(&window);
     crate::capture::exclude_if_capturing(app);
     let motion = Arc::new(Motion::default());
@@ -1290,7 +1295,7 @@ mod tests {
     fn extra_windows_need_a_known_widget_kind_and_a_valid_instance_key() {
         let uuid = "a6791c3f-a650-4e4b-b843-0392cf992191";
         assert_eq!(widget_kind("clock"), Some("clock"));
-        assert_eq!(widget_kind(&format!("clock-{uuid}")), Some("clock"));
+        assert_eq!(widget_kind(&format!("folder-{uuid}")), Some("folder"));
         assert_eq!(widget_kind("photos-"), None);
         assert_eq!(widget_kind(&format!("ssh-{uuid}-extra")), None);
         assert_eq!(widget_kind("other"), None);

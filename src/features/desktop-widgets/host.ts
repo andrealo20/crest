@@ -13,7 +13,7 @@ import { barFeed } from "../taskbar/barStores";
 import { dueTasks, todoActions, todos } from "../todos/store";
 import type { WidgetAction } from "./bridge";
 import {
-  PLACE_WIDGETS, activeIds, desktopPrefs, desktopWidgets, kindOf, optionsFor, type PlacementRequest,
+  PLACE_WIDGETS, activeIds, desktopPrefs, desktopWidgets, folderItems, kindOf, optionsFor, type PlacementRequest,
   patchWidget, saveWidgetPosition, setWidgetEnabled, sleepingWidgets, widgetIdOf, widgetOptions, widgetPositions, widgetSizes,
   type WidgetId,
 } from "./store";
@@ -53,6 +53,22 @@ const shared: Partial<Record<WidgetId, Record<string, Shared>>> = {
   music: { media: mediaSnapshot },
   system: { system, disks: diskSnapshot },
 };
+
+function collect(id: string, paths: string[]) {
+  const incoming = new Map(paths.map((path) => [path.toLowerCase(), path]));
+  const all = { ...folderItems.get() };
+  for (const [key, items] of Object.entries(all)) {
+    if (key !== id) all[key] = items.filter((path) => !incoming.has(path.toLowerCase()));
+  }
+  const current = all[id] ?? [];
+  for (const path of current) incoming.delete(path.toLowerCase());
+  all[id] = [...current, ...incoming.values()];
+  folderItems.set(all);
+}
+
+function releaseItem(id: string, path: string) {
+  folderItems.set((all) => ({ ...all, [id]: all[id].filter((item) => item !== path) }));
+}
 
 async function applyWidgetAction(action: WidgetAction, from: string) {
   const id = widgetIdOf(from);
@@ -131,9 +147,40 @@ async function applyWidgetAction(action: WidgetAction, from: string) {
       setWidgetEnabled(id, false);
       break;
     case "resize":
-      if (desktopPrefs.get().locked || opts.locked || !widgetSizes[kindOf(id)].includes(action.size)) return;
+      if (desktopPrefs.get().locked || opts.locked || opts.collapsed || !widgetSizes[kindOf(id)].includes(action.size)) return;
       patchWidget(id, { size: action.size });
       break;
+    case "rename":
+      patchWidget(id, { title: action.title.trim() });
+      break;
+    case "collect":
+      collect(id, action.paths);
+      break;
+    case "reorder": {
+      const current = folderItems.get()[id] ?? [];
+      const wanted = new Set(action.paths);
+      if (action.paths.length !== current.length || !current.every((path) => wanted.has(path))) throw new Error("folder-changed");
+      folderItems.set((all) => ({ ...all, [id]: action.paths }));
+      if (opts.sort !== "manual") patchWidget(id, { sort: "manual" });
+      break;
+    }
+    case "openItem":
+    case "releaseItem":
+    case "dropItem": {
+      const path = action.path;
+      if (!folderItems.get()[id]?.includes(path)) throw new Error("folder-changed");
+      if (action.kind === "openItem") {
+        await invoke("desktop_folder_open", { path }).catch((error) => {
+          if (error !== "launch-pending") throw error;
+        });
+      } else if (action.kind === "releaseItem") releaseItem(id, path);
+      else {
+        const target = await invoke<string | null>("desktop_folder_target");
+        if (target === "desktop") releaseItem(id, path);
+        else if (target && desktopWidgets.get()[target] && kindOf(target) === "folder") collect(target, [path]);
+      }
+      break;
+    }
     case "openTool":
       if (action.tool === "notes") {
         const target = widgetNoteId(id);
@@ -193,7 +240,7 @@ export function startDesktopWidgets() {
     const prefs = desktopPrefs.get();
     const cards = ids.map((id) => {
       const opts = optionsFor(id);
-      return { id, size: opts.size, locked: opts.locked || prefs.locked };
+      return { id, size: opts.collapsed ? "s" : opts.size, locked: opts.locked || prefs.locked };
     });
     const key = JSON.stringify([cards, prefs.snap, motion.matches]);
     if (last === key && !placement) return;

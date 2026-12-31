@@ -31,6 +31,8 @@ mod display;
 #[cfg(windows)]
 mod desktop_widgets;
 #[cfg(windows)]
+mod desktop_folder;
+#[cfg(windows)]
 mod desktop_widget_backdrop;
 #[cfg(windows)]
 mod desktop_widget_bridge;
@@ -200,6 +202,7 @@ const SETTINGS_DENIED: &[&str] = &[
     "mirror_picture_set", "glass_backdrop", "glass_live_start", "glass_live_stop", "glass_live_exclude", "display_alert",
     "desktop_widgets_apply", "desktop_widget_action", "desktop_widget_reply", "desktop_widget_hello",
     "desktop_widget_expand", "desktop_widget_live", "desktop_widget_backdrop", "desktop_widget_ssh_probe", "desktop_widget_ssh_connect",
+    "desktop_folder_open", "desktop_folder_target", "desktop_folder_icons", "desktop_folder_pick",
     "timer_window_open", "taskbar_apply", "taskbar_hit_rects", "taskbar_window", "taskbar_release", "taskbar_panel", "taskbar_ask",
     "taskbar_auto_hide", "taskbar_slid", "taskbar_shell", "taskbar_windows_pins", "taskbar_tray_on", "taskbar_tray_click",
     "taskbar_tray_native", "taskbar_tray_native_available",
@@ -276,7 +279,8 @@ fn command_allowed(window: &str, command: &str) -> bool {
             matches!(command, "desktop_widget_action" | "desktop_widget_hello" | "desktop_widget_backdrop" | "desktop_widget_live")
                 || matches!((kind, command), ("photos", "file_preview" | "wallpaper_list")
                     | ("ssh", "desktop_widget_ssh_probe" | "desktop_widget_ssh_connect")
-                    | ("clock" | "calendar" | "weather" | "system" | "notes" | "photos" | "reminders", "desktop_widget_expand"))
+                    | ("folder", "desktop_folder_icons" | "desktop_folder_pick")
+                    | ("folder" | "clock" | "calendar" | "weather" | "system" | "notes" | "photos" | "reminders", "desktop_widget_expand"))
         }
         w if w.starts_with("mirror-") => command == "mirror_picture",
         w if w == "taskbar" || w.starts_with("taskbar-") => TASKBAR_ALLOWED.contains(&command),
@@ -799,6 +803,14 @@ pub fn run() {
             timer_window::timer_window_close,
             #[cfg(windows)]
             desktop_widgets::desktop_widgets_apply,
+            #[cfg(windows)]
+            desktop_folder::desktop_folder_open,
+            #[cfg(windows)]
+            desktop_folder::desktop_folder_target,
+            #[cfg(windows)]
+            desktop_folder::desktop_folder_icons,
+            #[cfg(windows)]
+            desktop_folder::desktop_folder_pick,
             #[cfg(windows)]
             desktop_widgets::desktop_widget_expand,
             #[cfg(windows)]

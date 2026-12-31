@@ -1,0 +1,68 @@
+/* The top layer keeps the bubble clear of scroll containers and traps focus on the two choices. */
+.dw-confirm {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: auto;
+  background: transparent;
+  color: var(--dw-panel-label, var(--color-label));
+  text-shadow: none;
+}
+.dw-confirm::backdrop { background: transparent; }
+.dw-confirm-bubble {
+  --surface: var(--dw-panel, var(--color-elevated));
+  position: absolute;
+  padding: 10px 9px 7px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  box-shadow: 0 5px 18px #0003, inset 0 0 0 1px var(--color-separator);
+  transform-origin: var(--tip) top;
+}
+.dw-confirm-bubble[data-above="true"] { transform-origin: var(--tip) bottom; }
+.dw-confirm-bubble::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: calc(var(--tip) - 6px);
+  border-inline: 6px solid transparent;
+  border-bottom: 6px solid var(--surface);
+}
+.dw-confirm-bubble[data-above="true"]::after { top: auto; bottom: -5px; rotate: 180deg; }
+.dw-confirm-bubble strong { font-weight: 600; }
+.dw-confirm-actions { display: flex; gap: 6px; margin-block: 8px 7px; }
+.dw-confirm-actions button {
+  flex: 1;
+  height: 29px;
+  border-radius: 10px;
+  background: var(--color-fill-1);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+.dw-confirm-actions button:hover { background: var(--color-fill-2); }
+.dw-confirm-actions button:focus-visible { outline: 1px solid var(--dw-accent, var(--color-primary)); }
+.dw-confirm-actions button:last-child { color: var(--color-red); }
+.dw-confirm-track {
+  margin-inline: 5px;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--color-fill-2);
+}
+.dw-confirm-track > div {
+  height: 100%;
+  transform-origin: left;
+  background: var(--color-red);
+}
+.dw-confirm-track:dir(rtl) > div { transform-origin: right; }

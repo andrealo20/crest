@@ -40,7 +40,7 @@ import { usePageWheel } from "./usePageWheel";
 import { useWidgetOptions, type WidgetId, type WidgetOptions } from "./store";
 import "./cards.css";
 
-type CardId = Exclude<WidgetId, "ssh">;
+type CardId = Exclude<WidgetId, "ssh" | "folder">;
 const DesktopReminders = lazy(() => import("./DesktopReminders"));
 interface CardProps {
   options: WidgetOptions;

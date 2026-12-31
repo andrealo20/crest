@@ -1,0 +1,279 @@
+.dw-folder {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 26px;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 6px 12px 4px;
+  position: relative;
+  color: var(--color-label);
+  border-radius: inherit;
+  transition: background-color .18s, box-shadow .18s;
+}
+.dw-folder[data-size="l"] { padding: 12px 12px 5px; }
+.dw-folder[data-expanded] {
+  grid-template-rows: 44px minmax(0, 1fr) 24px;
+  padding: 8px 18px;
+}
+.dw-folder-heading {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 32px;
+  align-items: center;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.dw-folder-heading span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw-folder-heading button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--color-fill-1);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color .16s;
+}
+.dw-folder-heading button:hover { background: var(--color-fill-2); }
+.dw-folder[data-expanded] footer { grid-row: 3; }
+.dw-folder[data-expanded] .dw-files { transform-origin: center; }
+.dw-folder[data-expanded] .dw-file { gap: 4px; }
+.dw-folder[data-expanded] .dw-file small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: 28px;
+  font-size: 12px;
+  text-align: center;
+}
+.dw-folder[data-highlight] {
+  background: color-mix(in srgb, var(--dw-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 2px var(--dw-accent), inset 0 0 36px color-mix(in srgb, var(--dw-accent) 24%, transparent);
+}
+.dw-folder-empty, .dw-compact {
+  place-self: center;
+  display: grid;
+  place-items: center;
+  background: var(--color-fill-1);
+  box-shadow: inset 0 1px 1px #fff2;
+  cursor: pointer;
+}
+.dw-folder-empty {
+  width: 48px;
+  height: 48px;
+  color: var(--color-label-2);
+  border-radius: 50%;
+}
+.dw-folder-empty:hover, .dw-compact:hover { background: var(--color-fill-2); }
+.dw-compact {
+  grid-template-columns: repeat(3, 27px);
+  grid-template-rows: repeat(3, 27px);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 23px;
+  background: transparent;
+  box-shadow: none;
+}
+.dw-compact > :only-child { grid-area: 2 / 2; }
+.dw-files {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  grid-template-columns: repeat(var(--folder-columns), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--folder-rows), minmax(0, 1fr));
+  transform-origin: center;
+}
+.dw-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 2px;
+  width: min(calc(100% - 6px), var(--folder-icon) + 8px);
+  padding-block: 2px;
+  border-radius: 13px;
+  cursor: pointer;
+}
+.desktop-widget-surface button.dw-file { touch-action: none; }
+.dw-file:has(small) { width: calc(100% - 4px); }
+.dw-icon {
+  display: grid;
+  width: var(--folder-icon);
+  height: var(--folder-icon);
+  place-items: center;
+  pointer-events: none;
+  transition: transform .18s var(--ease-out);
+}
+.dw-file[data-missing] { opacity: .5; }
+.dw-file[data-dragged] { opacity: 0; }
+.dw-file small, .dw-folder-title, .dw-hover-label {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dw-file small {
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 14px;
+}
+.dw-folder :is(.dw-icon, .dw-compact) > :is(img, svg), .dw-folder-sample {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.dw-folder :is(.dw-icon, .dw-compact) > img {
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / .15));
+}
+.dw-folder-sample {
+  display: grid;
+  place-items: center;
+  color: white;
+  border-radius: 24%;
+  background-image: linear-gradient(#fff3, transparent 70%);
+  box-shadow: inset 0 1px 1px #fff4, 0 2px 4px #0002;
+}
+.dw-stack {
+  padding: calc(var(--folder-icon) * .085);
+  gap: calc(var(--folder-icon) * .05);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  border-radius: 28%;
+  background: linear-gradient(140deg, #ffffff18, transparent 70%), var(--color-fill-2);
+  box-shadow: inset 0 0 0 var(--dw-px, 1px) #ffffff38, 0 1px 3px #0001;
+}
+.dw-moving-file {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 5px #0004);
+}
+.dw-folder[data-sorting] { cursor: grabbing; }
+.dw-folder[data-sorting] .dw-file { cursor: inherit; }
+.dw-folder footer {
+  display: grid;
+  place-items: center;
+  position: relative;
+  grid-row: 2;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 21px;
+}
+.dw-folder-title, .dw-folder footer input {
+  padding-inline: 6px;
+  border-radius: 7px;
+  text-align: center;
+  max-width: 100%;
+  min-width: 0;
+}
+.dw-folder-title:hover, .dw-folder footer input { background: var(--color-fill-1); }
+.dw-folder-add {
+  position: absolute;
+  inset-inline-start: -7px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s, background-color .15s;
+}
+.desktop-widget-frame:hover .dw-folder-add, .dw-folder-add:focus-visible { opacity: 1; pointer-events: auto; }
+.dw-folder-add:hover { background-color: var(--color-fill-2); }
+.dw-hover-label {
+  position: absolute;
+  inset-inline: 0;
+  text-align: center;
+  font-weight: 500;
+  font-size: 12px;
+  pointer-events: none;
+}
+.dw-pages {
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+}
+.dw-pages[hidden] { display: none; }
+.dw-pages button { display: grid; place-items: center; width: 14px; height: 20px; }
+.dw-pages button::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  opacity: .4;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform .2s, opacity .2s;
+}
+.dw-pages button[aria-current="true"]::before { transform: scale(1.35); opacity: 1; }
+.dw-folder[data-expanded] .dw-pages button { width: 18px; cursor: pointer; }
+.dw-folder[data-expanded] .dw-pages button:hover::before { opacity: .85; }
+
+/* The footer is the only row without launch targets. Keep settings and
+   remove clear of the icons, the rename field and the resize grip. */
+.desktop-widget-surface:has(.dw-folder) .dw-tools {
+  inset-block: auto 2px;
+  inset-inline-end: 26px;
+}
+.desktop-widget-surface:has(.dw-folder :is(.dw-hover-label, input), .dw-folder[data-sorting]) .dw-tools:not(:focus-within) {
+  pointer-events: none;
+  opacity: 0;
+}
+.dw-folder footer:has(.dw-hover-label) > :is(.dw-folder-title, .dw-pages) {
+  opacity: 0;
+  pointer-events: none;
+}
+.desktop-widget-frame:is(:hover, :has(.dw-tools :focus-visible, .dw-tools [aria-expanded="true"], .dw-folder-add:focus-visible)) .dw-folder:not([data-expanded]) footer > :is(.dw-folder-title, .dw-pages) {
+  max-width: calc(100% - 98px);
+  translate: var(--dw-title-offset, -29px) 0;
+}
+.dw-folder:dir(rtl) { --dw-title-offset: 29px; }
+@media (hover: none) {
+  .dw-folder-add { opacity: 1; pointer-events: auto; }
+  .dw-folder:not([data-expanded]) footer > :is(.dw-folder-title, .dw-pages) {
+    max-width: calc(100% - 98px);
+    translate: var(--dw-title-offset, -29px) 0;
+  }
+}
+.dw-folder[data-size="s"] .dw-folder-title {
+  padding-inline: 2px;
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dw-folder footer > :is(.dw-folder-title, .dw-pages) {
+    transition: translate .2s var(--ease-out), opacity .14s, max-width .2s var(--ease-out);
+  }
+  .dw-folder:not([data-sorting]) .dw-file:is(:hover, :focus-visible) .dw-icon { transform: translateY(-1px) scale(1.1); }
+  .dw-folder:not([data-sorting]) .dw-file:active .dw-icon { transform: scale(.92); }
+  .dw-moving-file:not([data-landing]) .dw-icon { transform: scale(1.1); }
+  .dw-compact > img, .dw-stack > img { transition: transform .24s var(--ease-out); }
+  .dw-compact:hover > img, .dw-file:hover .dw-stack > img { transform: scale(1.07); }
+}
+.dw-message {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  background: var(--dw-panel);
+  border-radius: 12px;
+  color: var(--dw-panel-label);
+  font-size: 12px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  overflow-wrap: anywhere;
+  text-align: center;
+  pointer-events: none;
+}
