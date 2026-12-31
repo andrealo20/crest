@@ -119,7 +119,7 @@ export function MusicSettings() {
         )}
       </Group>
       <Group title={t("Songtexte")} id="settings-lyrics">
-        <Row icon="library_music" label={t("Quellen")} hint={t("Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.")} />
+        <Row icon="library_music" label={t("Quellen")} hint={t("Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).")} />
         {sources.map((src, i) => {
           const info = LYRIC_SOURCES.find((x) => x.id === src.id)!;
           return (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { createStore } from "../../lib/store";
-import { livePosition, media, type NowPlaying } from "../../platform/media";
+import { livePosition, media, positionAdvances, type NowPlaying } from "../../platform/media";
 import { isNative } from "../../platform/native";
 import { isNotchWindow } from "../../lib/windowKind";
 import { demo } from "../../dev/showcase-data";
@@ -16,8 +16,9 @@ import { hasPair, offlineStatus, translateOffline } from "./offlineEngine";
 
 /*
  * Synced lyrics from the sources the user turned on, in their order (lyricSources.ts): LRCLIB (lrclib.net, free, no key)
- * from the webview, Kugou and NetEase from Rust (src-tauri/src/lyrics.rs). Only title, artist and length are sent, and only
- * while a lyrics surface is on (the panel in Now Playing, the notch's or a bar's, or a lyric mode of the closed notch) and only
+ * from the webview, Kugou and NetEase from Rust (src-tauri/src/lyrics.rs). Only the song's title, artist and length (or its
+ * catalog ID to NetEase when known) are sent, and only while a lyrics surface is on (the panel in Now Playing, the notch's
+ * or a bar's, or a lyric mode of the closed notch) and only
  * for sessions with a known length up to 20 minutes. Answers are cached in memory and on disk. Only the notch asks the sources:
  * a bar's window shows what the notch cached for it.
  */
@@ -126,18 +127,38 @@ async function fromLrclib(title: string, artist: string, duration: number): Prom
   return foundOf(exact?.instrumental || exact?.syncedLyrics ? exact : pickRecord(await ask("search", base), duration, title));
 }
 
-function fromSource(id: LyricSourceId, title: string, artist: string, duration: number): Promise<Found | null> {
+/** Positive ASCII decimal ID, with the same upper bound as Rust's unsigned song IDs. */
+const validNeteaseId = (id?: string): string | undefined =>
+  typeof id === "string" && /^[1-9][0-9]{0,19}$/.test(id) && (id.length < 20 || id <= "18446744073709551615") ? id : undefined;
+
+async function fromSource(id: LyricSourceId, title: string, artist: string, duration: number, neteaseSongId?: string): Promise<Found | null> {
   const q = searchTerms(title, artist);
   // Demo: the made-up songs come with their lyrics; no source is asked.
   if (demo) return import("../../dev/demo-data").then((m) => m.demoLyrics(q.title));
   if (id === "lrclib") return fromLrclib(q.title, q.artist, duration);
   // The other sources are asked from Rust; the browser preview has none.
-  return isNative ? invoke<Found | null>("lyrics_fetch", { source: id, title: q.title, artist: q.artist, duration }) : Promise.resolve(null);
+  if (!isNative) return null;
+  const args = { source: id, title: q.title, artist: q.artist, duration };
+  const songId = id === "netease" ? validNeteaseId(neteaseSongId) : undefined;
+  if (songId) {
+    // The catalog ID distinguishes recordings with the same title and length. A failed or unsynced answer
+    // leaves NetEase's ordinary search available before moving to the next enabled source.
+    const exact = await invoke<Found | null>("lyrics_fetch", { ...args, songId }).catch(() => null);
+    if (lyricsOf(exact).kind !== "none") return exact;
+  }
+  return invoke<Found | null>("lyrics_fetch", args);
 }
 
-/** Cache key of a song for these sources; LRCLIB alone keeps the key of the versions before more sources. */
-const songKey = (np: NowPlaying, order: LyricSourceId[]) => {
+/** Cache a known recording separately from versions with the same title, artist and length. */
+const recordingKey = (np: NowPlaying) => {
   const key = cacheKey(np.title, np.artist, np.duration);
+  const songId = validNeteaseId(np.neteaseSongId);
+  return songId ? `${key}\nnetease:${songId}` : key;
+};
+
+/** Cache key of a song for these sources; keep the older keys when the ID is unknown. */
+const songKey = (np: NowPlaying, order: LyricSourceId[]) => {
+  const key = recordingKey(np);
   return order.join(",") === "lrclib" ? key : `${key}\n${order.join(",")}`;
 };
 
@@ -157,7 +178,7 @@ function lyricsFor(key: string, np: NowPlaying, order: LyricSourceId[]): Promise
   if (known) return Promise.resolve(fromEntry(known));
   let p = pending.get(key);
   if (!p) {
-    p = firstFound(order, (id) => fromSource(id, np.title, np.artist, np.duration))
+    p = firstFound(order, (id) => fromSource(id, np.title, np.artist, np.duration, np.neteaseSongId))
       .then((r) => {
         if (!r) return null;
         const e: CacheEntry = { ...r.found, at: Date.now() };
@@ -298,25 +319,25 @@ if (isNotchWindow) {
 export const linesOf = (l: LyricsState | null): LyricLine[] | null => (l?.kind === "synced" ? l.lines : null);
 
 /**
- * Index of the line (or word, given a line's words) being sung, -1 before the first. Wakes once per line with a timeout,
- * never polls; paused it stays. `lines` has to be the same array from draw to draw.
+ * Index of the line (or word, given a line's words) being sung, -1 before the first or without a playback position.
+ * Wakes once per line with a timeout, never polls; paused it stays.
  */
 export function useLyricIndex(lines: { time: number }[] | null | undefined, np: NowPlaying | null): number {
   const [at, setAt] = useState<SungAt | null>(null);
   useEffect(() => {
-    if (!lines?.length || !np) return setAt(null);
+    if (!lines?.length || !np || np.positionKnown === false) return setAt(null);
     let id = 0;
     const step = () => {
       const t = livePosition(np) + LEAD;
       const index = lineAt(lines, t);
       setAt((cur) => (cur?.lines === lines && cur.index === index ? cur : { lines, index }));
       const wait = untilNext(lines, index, t);
-      if (np.isPlaying && wait !== Infinity) id = window.setTimeout(step, wait * 1000 + 20);
+      if (positionAdvances(np) && wait !== Infinity) id = window.setTimeout(step, wait * 1000 + 20);
     };
     step();
     return () => window.clearTimeout(id);
   }, [lines, np]);
-  return np ? sungIndex(at, lines, livePosition(np) + LEAD) : -1;
+  return np && np.positionKnown !== false ? sungIndex(at, lines, livePosition(np) + LEAD) : -1;
 }
 
 /**
@@ -367,7 +388,8 @@ export function useOfflineTranslation(np: NowPlaying | null, lines: LyricLine[] 
     const pairs = from ? pairsFor(from, target) : [];
     if (pairs.length === 0 || !pairs.every((p) => hasPair(status, p))) return;
     const song = manualKey(np);
-    const key = translationKey(target, song, manualLyrics.get()[song]);
+    const manual = manualLyrics.get()[song];
+    const key = translationKey(target, manual ? song : recordingKey(np), manual);
     const apply = (lrc: string | null) => lrc && setMade({ from: lines, lines: withExtra(lines.map(({ translation: _, ...l }) => l), lrc, "translation") });
     const known = cache.get(key);
     if (known) return void apply(known.translation ?? null);

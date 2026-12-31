@@ -52,16 +52,17 @@ export function LyricsPanel({ np }: { np: NowPlaying }) {
   // Translation first: a romanisation arriving later must not restart it.
   const lines = useRomanized(useOfflineTranslation(np, linesOf(state), music.lyricTranslation && music.offlineTranslation === true), music.lyricRoman);
   const index = useLyricIndex(lines, np);
+  const hasPosition = np.positionKnown !== false;
   const list = useRef<HTMLDivElement>(null);
   // No wheel yet: 0 would read as one in the page's first seconds (performance.now() counts from the load) and hold the first scroll
   const userScrolledAt = useRef(-Infinity);
 
   useEffect(() => {
     const el = list.current;
-    if (!el || performance.now() - userScrolledAt.current < HOLD_SCROLL_MS) return;
+    if (!hasPosition || !el || performance.now() - userScrolledAt.current < HOLD_SCROLL_MS) return;
     const row = el.querySelectorAll("button")[Math.max(0, index)] as HTMLElement | undefined;
     if (row) el.scrollTo({ top: row.offsetTop - (el.clientHeight - row.offsetHeight) / 2, behavior: "smooth" });
-  }, [index, lines, editing]);
+  }, [hasPosition, index, lines, editing]);
 
   const plainLines = state?.kind === "plain" ? state.lines : null;
   const isManual = (state?.kind === "synced" && state.manual === true) || state?.kind === "plain";
@@ -199,16 +200,16 @@ export function LyricsPanel({ np }: { np: NowPlaying }) {
             style={{ maskImage: "linear-gradient(180deg, transparent, #000 14%, #000 86%, transparent)" }}
             onWheel={() => (userScrolledAt.current = performance.now())}
           >
-            <div aria-hidden className="h-[calc(50cqh-14px)]" />
+            {hasPosition && <div aria-hidden className="h-[calc(50cqh-14px)]" />}
             {lines!.map((line, i) => (
               <button
                 key={i}
                 dir="auto"
-                disabled={!np.canSeek}
+                disabled={!hasPosition || !np.canSeek}
                 onClick={() => media.seek(line.time)}
                 className={`block w-full px-2 py-[3px] text-center text-body font-semibold leading-snug transition-colors duration-300 enabled:cursor-pointer ${
                   // The lines just before and after the sung one stay readable; the rest step back.
-                  i === index ? "text-label" : Math.abs(i - index) === 1 ? "text-label-3 enabled:hover:text-label-2" : "text-label-4 enabled:hover:text-label-2"
+                  !hasPosition ? "text-label-2" : i === index ? "text-label" : Math.abs(i - index) === 1 ? "text-label-3 enabled:hover:text-label-2" : "text-label-4 enabled:hover:text-label-2"
                 }`}
               >
                 {i === index && line.words && music.lyricWords ? <SungWords words={line.words} np={np} /> : line.text || "•••"}
@@ -216,7 +217,7 @@ export function LyricsPanel({ np }: { np: NowPlaying }) {
                 {music.lyricTranslation && line.translation && <span dir="auto" className="block text-footnote font-medium opacity-70">{line.translation}</span>}
               </button>
             ))}
-            <div aria-hidden className="h-[calc(50cqh-14px)]" />
+            {hasPosition && <div aria-hidden className="h-[calc(50cqh-14px)]" />}
           </div>
           {isManual && (
             <button

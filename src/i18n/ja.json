@@ -2594,5 +2594,6 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "インポートされるのは、名前、ユーザー名、パスワード、2FA コードだけです。メモ、Web アドレス、その他のフィールドはファイルにのみ残ります。不要になったら暗号化されていないファイルを削除してください。",
  "Ausgeblendete Symbole von Windows anzeigen": "Windows の隠れているアイコンを表示",
  "Lautstärkemixer im Leerlauf anzeigen": "再生していないときも音量ミキサーを表示",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "何も再生されていないときでも音楽ツールに音量ミキサーを表示します"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "何も再生されていないときでも音楽ツールに音量ミキサーを表示します",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "曲が見つかるまで上から順に問い合わせます。曲の情報（曲名、アーティスト、長さ、または NetEase への曲 ID）は歌詞がオンのときだけ送信されます。"
 }

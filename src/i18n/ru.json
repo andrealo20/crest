@@ -2594,5 +2594,6 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Импортируются только имена записей, имена пользователей, пароли и коды 2FA. Заметки, веб-адреса и другие поля остаются только в файле. Удалите незашифрованный файл, когда он больше не нужен.",
  "Ausgeblendete Symbole von Windows anzeigen": "Показать скрытые значки Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Показывать микшер громкости в простое",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Показывает микшер громкости в инструменте «Музыка», даже когда ничего не воспроизводится"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Показывает микшер громкости в инструменте «Музыка», даже когда ничего не воспроизводится",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Источники проверяются по порядку, пока не найдётся трек. Данные трека отправляются только при включённых текстах (название, исполнитель и длительность или идентификатор трека для NetEase)."
 }

@@ -2594,5 +2594,6 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Seuls les noms, noms d'utilisateur, mots de passe et codes 2FA sont importés. Les notes, adresses web et autres champs restent uniquement dans le fichier. Supprimez le fichier non chiffré lorsque vous n'en avez plus besoin.",
  "Ausgeblendete Symbole von Windows anzeigen": "Afficher les icônes cachées de Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Afficher le mélangeur au repos",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Affiche le mélangeur de volume dans l'outil Musique même lorsque rien n'est en lecture"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Affiche le mélangeur de volume dans l'outil Musique même lorsque rien n'est en lecture",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Les sources sont consultées dans l’ordre jusqu’à ce que l’une trouve le morceau. Les données du morceau ne sont envoyées que si les paroles sont activées (titre, artiste et durée, ou identifiant du morceau à NetEase)."
 }

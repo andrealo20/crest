@@ -2594,5 +2594,6 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "仅导入名称、用户名、密码和 2FA 验证码。笔记、网址和其他字段只保留在文件中。不再需要时请删除未加密的文件。",
  "Ausgeblendete Symbole von Windows anzeigen": "显示 Windows 隐藏的图标",
  "Lautstärkemixer im Leerlauf anzeigen": "空闲时显示音量合成器",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "即使当前没有播放任何内容，也在音乐工具中显示音量合成器"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "即使当前没有播放任何内容，也在音乐工具中显示音量合成器",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "按从上到下的顺序查询。仅在开启歌词时发送歌曲信息：歌名、艺人和时长；若已识别网易云歌曲编号，可直接用编号向网易云查询。"
 }

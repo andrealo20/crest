@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { accentFrom } from "../../lib/accent";
 import { isMac } from "../native";
-import type { MediaSource, NowPlaying, RepeatMode, SourceInfo } from "./types";
+import { livePosition, type MediaSource, type NowPlaying, type RepeatMode, type SourceInfo } from "./types";
 
 /** Shape of the data from Rust (src-tauri/src/media.rs). */
 interface NativeNowPlaying {
@@ -11,19 +11,18 @@ interface NativeNowPlaying {
   artist: string;
   artwork: string | null;
   isPlaying: boolean;
+  positionKnown?: boolean;
+  positionAdvances?: boolean;
   position: number;
   duration: number;
   canSeek: boolean;
   appId: string;
+  neteaseSongId?: string;
   shuffle: boolean | null;
   repeat: RepeatMode | null;
   sources: { appId: string; isPlaying: boolean }[];
   /** The cover is left out because it is the one of the previous event. */
   artworkSame?: boolean;
-}
-
-function livePositionOf(np: NowPlaying): number {
-  return np.isPlaying ? np.position + (performance.now() - np.updatedAt) / 1000 : np.position;
 }
 
 export function createNativeMedia(): MediaSource {
@@ -47,8 +46,9 @@ export function createNativeMedia(): MediaSource {
       np = { ...np, artwork: lastRaw.artwork, artworkSame: false };
     }
     lastRaw = np;
-    if (np && state && performance.now() < seekGuardUntil && np.title === state.title) {
-      np = { ...np, position: livePositionOf(state) };
+    if (np && state && np.positionKnown !== false && state.positionKnown !== false && performance.now() < seekGuardUntil &&
+        np.appId === state.appId && np.title === state.title && np.neteaseSongId === state.neteaseSongId) {
+      np = { ...np, position: livePosition(state) };
     }
     if (!np) {
       state = null;
@@ -111,8 +111,7 @@ export function createNativeMedia(): MediaSource {
     },
     toggle() {
       if (state) {
-        const elapsed = state.isPlaying ? (performance.now() - state.updatedAt) / 1000 : 0;
-        optimistic({ isPlaying: !state.isPlaying, position: state.position + elapsed });
+        optimistic({ isPlaying: !state.isPlaying, position: livePosition(state), positionAdvances: undefined });
       }
       control("toggle");
     },
