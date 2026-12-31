@@ -515,7 +515,7 @@ fn staging(device: &ID3D11Device, zone: Rect) -> windows::core::Result<ID3D11Tex
 }
 
 /// Where a frame for the page goes: its `seq` and the zone's rows.
-type Sink = Box<dyn Fn(u32, Vec<u8>) + Send>;
+type Sink = Box<dyn Fn(u32, Arc<Vec<u8>>) + Send>;
 /// Called when the session has to stop on its own, with the reason for the page.
 type Fault = Arc<dyn Fn(&'static str) + Send + Sync>;
 
@@ -562,7 +562,7 @@ fn open(monitor: HMONITOR, zone: Rect, size: SizeInt32, every: i64, gen: u32, al
         size,
         content,
         session: session.downgrade().map_err(failed)?,
-        last: Vec::new(),
+        last: Arc::default(),
         renewed: false,
         copies: 0,
         send,
@@ -609,7 +609,7 @@ fn close(live: Live) -> u32 {
     let mut frames = lock(&live.frames);
     frames.done = true;
     // The last copy goes now, not when Windows lets the handler go.
-    frames.last = Vec::new();
+    frames.last = Arc::default();
     live.gen
 }
 
@@ -664,16 +664,16 @@ fn to_page(window: WebviewWindow, alive: Arc<AtomicBool>, gen: u32, at: Rect, wi
 
 /// The frame waiting for the main thread, at most one: a busy main thread never piles copies up.
 #[derive(Default)]
-struct Waiting(Mutex<Option<(Vec<u8>, String)>>);
+struct Waiting(Mutex<Option<(Arc<Vec<u8>>, String)>>);
 
 impl Waiting {
     /// Leaves a frame to wait, in place of an older one; true when no post is on its way to take it.
-    fn put(&self, frame: (Vec<u8>, String)) -> bool {
+    fn put(&self, frame: (Arc<Vec<u8>>, String)) -> bool {
         lock(&self.0).replace(frame).is_none()
     }
 
     /// The frame for the post, unless its session stopped since (`alive` down).
-    fn take(&self, alive: &AtomicBool) -> Option<(Vec<u8>, String)> {
+    fn take(&self, alive: &AtomicBool) -> Option<(Arc<Vec<u8>>, String)> {
         lock(&self.0).take().filter(|_| alive.load(Ordering::SeqCst))
     }
 }
@@ -694,8 +694,8 @@ struct Frames {
     content: SizeInt32,
     /// Weak, as the session's pool holds the handler, and the handler this.
     session: Weak<GraphicsCaptureSession>,
-    /// The zone's bytes last sent, empty before the session's first frame.
-    last: Vec<u8>,
+    /// The zone's bytes last sent, empty before the session's first frame. Shared with the frame on its way to the page.
+    last: Arc<Vec<u8>>,
     /// The device was made again once; a second loss stops the session.
     renewed: bool,
     /// Zones read, sent or not (the live test looks at it).
@@ -711,7 +711,7 @@ unsafe impl Send for Frames {}
 /// What a frame comes to.
 enum Step {
     Skip,
-    Send(u32, Vec<u8>),
+    Send(u32, Arc<Vec<u8>>),
     Stop(&'static str),
 }
 
@@ -780,7 +780,7 @@ impl Frames {
         if let Some(session) = self.session.upgrade() {
             let _ = session.SetDirtyRegionMode(GraphicsCaptureDirtyRegionMode::ReportOnly);
         }
-        self.last = Vec::new();
+        self.last = Arc::default();
         let gpu = gpu(self.monitor, false)?;
         let staging = staging(&gpu.device, self.zone)?;
         pool.Recreate(&gpu.winrt, DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, self.size)?;
@@ -801,18 +801,19 @@ fn dirty_parts(dirty: impl IntoIterator<Item = RectInt32>, zone: Rect) -> Vec<Re
 }
 
 /// Copies the zone's rows, `pitch` bytes apart in `mapped` and `row` bytes long, over `last`; whether a byte changed. An empty
-/// `last` is the session's first frame, which always counts.
-fn refresh(last: &mut Vec<u8>, mapped: &[u8], pitch: usize, row: usize) -> bool {
+/// `last` is the session's first frame, which always counts. A frame still on its way to the page keeps its bytes: only then
+/// `last` is copied, at the first row that changed.
+fn refresh(last: &mut Arc<Vec<u8>>, mapped: &[u8], pitch: usize, row: usize) -> bool {
     let rows = mapped.chunks(pitch);
     let first = last.is_empty();
     if first {
-        last.resize(rows.len() * row, 0);
+        *last = Arc::new(vec![0; rows.len() * row]);
     }
     let mut changed = first;
-    for (to, from) in last.chunks_exact_mut(row).zip(rows) {
-        let from = &from[..row];
-        if to != from {
-            to.copy_from_slice(from);
+    for (y, from) in rows.enumerate() {
+        let (at, from) = (y * row..(y + 1) * row, &from[..row]);
+        if last[at.clone()] != *from {
+            Arc::make_mut(last)[at].copy_from_slice(from);
             changed = true;
         }
     }
@@ -918,9 +919,9 @@ mod tests {
     fn only_a_changed_zone_counts_and_the_first_always() {
         // Two rows of 2 px (8 bytes) in a mapping 12 bytes apart: 4 bytes of padding after the first row.
         let mut mapped = vec![1u8; 20];
-        let mut last = Vec::new();
+        let mut last = Arc::default();
         assert!(refresh(&mut last, &mapped, 12, 8));
-        assert_eq!(last, vec![1u8; 16]);
+        assert_eq!(*last, vec![1u8; 16]);
         assert!(!refresh(&mut last, &mapped, 12, 8));
         mapped[10] = 9;
         assert!(!refresh(&mut last, &mapped, 12, 8), "the padding is not the zone");
@@ -928,8 +929,17 @@ mod tests {
         assert!(refresh(&mut last, &mapped, 12, 8));
         assert_eq!(last[9], 9);
         assert!(!refresh(&mut last, &mapped, 12, 8));
+        // A frame still on its way to the page keeps its bytes while the next one is read; once it is gone nothing is copied.
+        let sent = last.clone();
+        mapped[0] = 7;
+        assert!(refresh(&mut last, &mapped, 12, 8));
+        assert_eq!((sent[0], last[0], last[9]), (1, 7, 9));
+        let kept = last.as_ptr();
+        mapped[0] = 8;
+        assert!(refresh(&mut last, &mapped, 12, 8));
+        assert_eq!(last.as_ptr(), kept);
         // A black first frame goes too.
-        assert!(refresh(&mut Vec::new(), &[0u8; 8], 8, 8));
+        assert!(refresh(&mut Arc::default(), &[0u8; 8], 8, 8));
     }
 
     #[test]
@@ -989,14 +999,14 @@ mod tests {
     fn waiting_frames_belong_to_their_own_session() {
         let (notch, bar) = (AtomicBool::new(true), AtomicBool::new(true));
         let (a, b) = (Waiting::default(), Waiting::default());
-        assert!(a.put((vec![1], "a".into())));
-        assert!(!a.put((vec![2], "b".into())), "the newer frame takes the older one's place");
-        assert!(b.put((vec![9], "z".into())));
+        assert!(a.put((vec![1].into(), "a".into())));
+        assert!(!a.put((vec![2].into(), "b".into())), "the newer frame takes the older one's place");
+        assert!(b.put((vec![9].into(), "z".into())));
         // The bar's session stops: the notch's frame still goes.
         bar.store(false, Ordering::SeqCst);
         assert_eq!(b.take(&bar), None);
-        assert_eq!(a.take(&notch), Some((vec![2], "b".into())));
-        assert!(b.put((vec![10], "y".into())), "dropped, and the slot free again");
+        assert_eq!(a.take(&notch), Some((vec![2].into(), "b".into())));
+        assert!(b.put((vec![10].into(), "y".into())), "dropped, and the slot free again");
     }
 
     #[test]
@@ -1165,7 +1175,7 @@ mod live {
         eprintln!("borderless allowed: {}", borderless());
         // The zone is the grey window, which the stand-in notch sits in.
         let (_, zone, size) = clip(Rect { x: 0, y: 0, w: behind.w, h: behind.h }, behind, monitor).unwrap();
-        let frames: Arc<Mutex<Vec<(u32, Vec<u8>)>>> = Arc::default();
+        let frames: Arc<Mutex<Vec<(u32, Arc<Vec<u8>>)>>> = Arc::default();
         let faults: Arc<Mutex<Vec<&'static str>>> = Arc::default();
         let start = || {
             let (sent, failed) = (frames.clone(), faults.clone());
