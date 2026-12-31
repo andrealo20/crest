@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "即使其他应用在播放，{app} 也会留在刘海中",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "仅为时长已知且不超过 20 分钟的歌曲查找歌词",
  "Quellen": "来源",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "按从上到下的顺序查询。仅在开启歌词时发送歌曲信息：歌名、艺人和时长；若已识别网易云歌曲编号，可直接用编号向网易云查询。",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "按从上到下的顺序查询，直到有来源找到这首歌。只发送歌名、艺人和时长，且仅在开启歌词时发送。",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "开放的社区数据库，免费 API，无需密钥",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "非官方 API，无需账户；支持逐字时间轴、翻译和罗马音",
@@ -2594,6 +2595,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "仅导入名称、用户名、密码和 2FA 验证码。笔记、网址和其他字段只保留在文件中。不再需要时请删除未加密的文件。",
  "Ausgeblendete Symbole von Windows anzeigen": "显示 Windows 隐藏的图标",
  "Lautstärkemixer im Leerlauf anzeigen": "空闲时显示音量合成器",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "即使当前没有播放任何内容，也在音乐工具中显示音量合成器",
-  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "按从上到下的顺序查询。仅在开启歌词时发送歌曲信息：歌名、艺人和时长；若已识别网易云歌曲编号，可直接用编号向网易云查询。"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "即使当前没有播放任何内容，也在音乐工具中显示音量合成器"
 }

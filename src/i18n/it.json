@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "{app} resta nel notch anche mentre un'altra app riproduce",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "I testi si cercano solo per brani fino a 20 minuti di durata nota",
  "Quellen": "Fonti",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Le fonti vengono consultate in ordine fino a trovare il brano. I dati del brano vengono inviati solo con i testi attivi (titolo, artista e durata oppure l’ID del brano a NetEase).",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "Interrogate dall'alto in basso finché una ha il brano. Si inviano solo titolo, artista e durata, e solo con i testi attivi.",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "Database aperto della community, API gratuita senza chiave",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "API non ufficiale, senza account; tempi per parola, traduzioni e traslitterazione",
@@ -2594,6 +2595,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Vengono importati solo nomi, nomi utente, password e codici 2FA. Note, indirizzi web e altri campi restano solo nel file. Elimina il file non crittografato quando non ti serve più.",
  "Ausgeblendete Symbole von Windows anzeigen": "Mostra icone nascoste di Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Mostra mixer volume a riposo",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Mostra il mixer del volume nello strumento Musica anche quando non è in riproduzione nulla",
-  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Le fonti vengono consultate in ordine fino a trovare il brano. I dati del brano vengono inviati solo con i testi attivi (titolo, artista e durata oppure l’ID del brano a NetEase)."
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Mostra il mixer del volume nello strumento Musica anche quando non è in riproduzione nulla"
 }

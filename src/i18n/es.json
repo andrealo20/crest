@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "{app} se queda en el notch aunque suene otra app",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "Las letras solo se buscan para canciones de hasta 20 minutos con duración conocida",
  "Quellen": "Fuentes",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Se consultan en orden hasta encontrar la canción. Sus datos se envían solo cuando las letras están activadas (título, artista y duración, o el ID de la canción a NetEase).",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "Se consultan de arriba abajo hasta que una tiene la canción. Solo se envían título, artista y duración, y solo con las letras activadas.",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "Base de datos comunitaria abierta, API gratuita sin clave",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "API no oficial, sin cuenta; sincronización por palabra, traducciones y romanización",
@@ -2594,6 +2595,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Solo se importan nombres, usuarios, contraseñas y códigos 2FA. Las notas, las direcciones web y los demás campos se quedan solo en el archivo. Elimina el archivo sin cifrar cuando ya no lo necesites.",
  "Ausgeblendete Symbole von Windows anzeigen": "Mostrar iconos ocultos de Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Mostrar mezclador cuando nada se reproduce",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Muestra el mezclador de volumen en la herramienta Música aunque no se reproduzca nada",
-  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Se consultan en orden hasta encontrar la canción. Sus datos se envían solo cuando las letras están activadas (título, artista y duración, o el ID de la canción a NetEase)."
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Muestra el mezclador de volumen en la herramienta Música aunque no se reproduzca nada"
 }

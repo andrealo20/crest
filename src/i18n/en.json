@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "{app} stays in the notch even while another app plays",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "Lyrics are only looked up for songs up to 20 minutes with a known length",
  "Quellen": "Sources",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Sources are tried in order until one has the song. Song details are sent only while lyrics are on (title, artist and length, or the song ID to NetEase).",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "Asked from top to bottom until one has the song. Only title, artist and length are sent, and only while lyrics are on.",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "Open community database, free API without a key",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "Unofficial API, no account; word timing, translations and romanisation",
@@ -2594,6 +2595,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Only names, usernames, passwords and 2FA codes are imported. Notes, web addresses and other fields stay only in the file. Delete the unencrypted file when you no longer need it.",
  "Ausgeblendete Symbole von Windows anzeigen": "Show Windows' hidden icons",
  "Lautstärkemixer im Leerlauf anzeigen": "Show volume mixer when idle",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Shows the volume mixer in the Music tool even when nothing is playing",
-  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Sources are tried in order until one has the song. Song details are sent only while lyrics are on (title, artist and length, or the song ID to NetEase)."
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Shows the volume mixer in the Music tool even when nothing is playing"
 }

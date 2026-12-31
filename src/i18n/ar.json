@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "يبقى {app} في النوتش حتى أثناء تشغيل تطبيق آخر",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "يُبحث عن الكلمات فقط للأغاني حتى 20 دقيقة ذات المدة المعروفة",
  "Quellen": "المصادر",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "تُسأل المصادر بالترتيب حتى يجد أحدها الأغنية. تُرسل بيانات الأغنية فقط عند تفعيل الكلمات (العنوان والفنان والمدة، أو معرّف الأغنية إلى NetEase).",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "تُسأل من الأعلى إلى الأسفل حتى يجد أحدها الأغنية. لا يُرسَل سوى العنوان والفنان والمدة، وفقط عند تفعيل الكلمات.",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "قاعدة بيانات مجتمعية مفتوحة، وواجهة API مجانية بلا مفتاح",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "واجهة API غير رسمية بلا حساب؛ توقيت الكلمات والترجمات والكتابة اللاتينية",
@@ -2594,6 +2595,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "تُستورد فقط الأسماء وأسماء المستخدمين وكلمات المرور ورموز 2FA. تبقى الملاحظات وعناوين الويب والحقول الأخرى في الملف فقط. احذف الملف غير المشفّر عندما لا تعود بحاجة إليه.",
  "Ausgeblendete Symbole von Windows anzeigen": "إظهار رموز Windows المخفية",
  "Lautstärkemixer im Leerlauf anzeigen": "إظهار خالط مستوى الصوت عند عدم التشغيل",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "يعرض خالط مستوى الصوت في أداة الموسيقى حتى عندما لا يعمل أي شيء",
-  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "تُسأل المصادر بالترتيب حتى يجد أحدها الأغنية. تُرسل بيانات الأغنية فقط عند تفعيل الكلمات (العنوان والفنان والمدة، أو معرّف الأغنية إلى NetEase)."
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "يعرض خالط مستوى الصوت في أداة الموسيقى حتى عندما لا يعمل أي شيء"
 }
