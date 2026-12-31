@@ -9,7 +9,9 @@
 //!   and the copy for the open panel (backdrop.rs) finds the notch out.
 //! - The copy is Windows.Graphics.Capture of the window's monitor, without the yellow border and the cursor, on the GPU that
 //!   drives that monitor, into frames that hold the monitor from its top left corner to the zone's far corner (Windows clips
-//!   the rest). Windows sends at most that many frames a second (`interval`). One D3D11 device is kept for each GPU a window's
+//!   the rest). Windows sends at most that many frames a second (`interval`), and draws in each only what changed since the one
+//!   before (ReportAndRender), as the bar's frames are as large as the monitor: only the changed parts are copied, over the zone
+//!   as it was. One D3D11 device is kept for each GPU a window's
 //!   glass is on, its copy paused or not, until no window's is: a new one for each session cost 0.2 to 2.5 s and memory that
 //!   did not all come back.
 //! - 8-bit frames on an HDR monitor too: what Windows shows in SDR comes out exact, HDR content is cut at SDR white.
@@ -28,10 +30,11 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{ICoreWebView2Environment12, ICoreWebView2_17};
-use windows::core::{factory, Interface, Ref, HRESULT};
+use windows::core::{factory, Interface, Ref, Weak, HRESULT};
 use windows::Foundation::{TimeSpan, TypedEventHandler};
 use windows::Graphics::Capture::{
-    Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureAccess, GraphicsCaptureAccessKind, GraphicsCaptureItem, GraphicsCaptureSession,
+    Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureAccess, GraphicsCaptureAccessKind, GraphicsCaptureDirtyRegionMode,
+    GraphicsCaptureItem, GraphicsCaptureSession,
 };
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
@@ -547,6 +550,8 @@ fn open(monitor: HMONITOR, zone: Rect, size: SizeInt32, every: i64, gen: u32, al
     let _ = session.SetIsCursorCaptureEnabled(false);
     session.SetIsBorderRequired(false).map_err(|_| "border-denied")?;
     session.SetMinUpdateInterval(TimeSpan { Duration: every }).map_err(failed)?;
+    // Refused, the frames come whole, which reads the same.
+    let _ = session.SetDirtyRegionMode(GraphicsCaptureDirtyRegionMode::ReportAndRender);
     let frames = Arc::new(Mutex::new(Frames {
         done: false,
         seq: 0,
@@ -556,6 +561,7 @@ fn open(monitor: HMONITOR, zone: Rect, size: SizeInt32, every: i64, gen: u32, al
         zone,
         size,
         content,
+        session: session.downgrade().map_err(failed)?,
         last: Vec::new(),
         renewed: false,
         copies: 0,
@@ -686,6 +692,8 @@ struct Frames {
     size: SizeInt32,
     /// The monitor's size at the start: frames of another size mean it changed, and the zone with it.
     content: SizeInt32,
+    /// Weak, as the session's pool holds the handler, and the handler this.
+    session: Weak<GraphicsCaptureSession>,
     /// The zone's bytes last sent, empty before the session's first frame.
     last: Vec<u8>,
     /// The device was made again once; a second loss stops the session.
@@ -719,11 +727,11 @@ impl Frames {
             Err(e) if !e.code().is_err() => return Step::Skip,
             Err(e) => Err(e),
         };
-        // A lost device shows as an error here or from Map: a new device once, then the session stops. Any other error loses
-        // this frame only.
+        // A lost device shows as an error here or from Map: a new device once, then the session stops. Any other error loses what
+        // changed in this frame, so the zone is read whole again too.
         taken.unwrap_or_else(|e| {
             let lost = device_lost(e.code(), unsafe { self.gpu.device.GetDeviceRemovedReason() }.is_err());
-            if lost && (std::mem::replace(&mut self.renewed, true) || self.renew(pool).is_err()) {
+            if (lost && std::mem::replace(&mut self.renewed, true)) || (self.renew(pool).is_err() && lost) {
                 Step::Stop("device")
             } else {
                 Step::Skip
@@ -736,17 +744,20 @@ impl Frames {
             return Ok(Step::Stop("monitor"));
         }
         let z = self.zone;
-        // No dirty regions (they cannot be read) count as the zone dirty.
-        if !self.last.is_empty() && frame.DirtyRegions().is_ok_and(|dirty| !touches(dirty, z)) {
+        // A session's first frame is whole. After it a frame holds only its dirty regions, the rest of it is not the screen.
+        let parts = if self.last.is_empty() { vec![z] } else { dirty_parts(frame.DirtyRegions()?, z) };
+        if parts.is_empty() {
             return Ok(Step::Skip);
         }
         let access: IDirect3DDxgiInterfaceAccess = frame.Surface()?.cast()?;
         let texture: ID3D11Texture2D = unsafe { access.GetInterface()? };
-        let area = D3D11_BOX { left: z.x as u32, top: z.y as u32, front: 0, right: z.right() as u32, bottom: z.bottom() as u32, back: 1 };
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         let context = &self.gpu.context;
         let changed = unsafe {
-            context.CopySubresourceRegion(&self.staging, 0, 0, 0, 0, &texture, 0, Some(&area));
+            for p in parts {
+                let area = D3D11_BOX { left: p.x as u32, top: p.y as u32, front: 0, right: p.right() as u32, bottom: p.bottom() as u32, back: 1 };
+                context.CopySubresourceRegion(&self.staging, 0, (p.x - z.x) as u32, (p.y - z.y) as u32, 0, &texture, 0, Some(&area));
+            }
             context.Map(&self.staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
             let (row, pitch) = (z.w as usize * 4, mapped.RowPitch as usize);
             let rows = std::slice::from_raw_parts(mapped.pData as *const u8, pitch * (z.h as usize - 1) + row);
@@ -762,8 +773,14 @@ impl Frames {
         Ok(Step::Send(self.seq, self.last.clone()))
     }
 
-    /// A new device on the monitor's GPU and the pool made again on it, as the Screen capture docs say for a lost device.
+    /// A new device on the monitor's GPU if it was lost, and the pool made again on it, as the Screen capture docs say for a lost
+    /// device. A pool made again starts with a frame that holds its dirty regions only, unlike a new session's: from here on the
+    /// frames come whole, and the next one is read as a first one.
     fn renew(&mut self, pool: &Direct3D11CaptureFramePool) -> windows::core::Result<()> {
+        if let Some(session) = self.session.upgrade() {
+            let _ = session.SetDirtyRegionMode(GraphicsCaptureDirtyRegionMode::ReportOnly);
+        }
+        self.last = Vec::new();
         let gpu = gpu(self.monitor, false)?;
         let staging = staging(&gpu.device, self.zone)?;
         pool.Recreate(&gpu.winrt, DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, self.size)?;
@@ -778,9 +795,9 @@ fn device_lost(error: HRESULT, removed: bool) -> bool {
     error == DXGI_ERROR_DEVICE_REMOVED || error == DXGI_ERROR_DEVICE_RESET || removed
 }
 
-/// Whether one of a frame's dirty regions reaches the zone, both px in the monitor.
-fn touches(dirty: impl IntoIterator<Item = RectInt32>, zone: Rect) -> bool {
-    dirty.into_iter().any(|r| intersect(Rect { x: r.X, y: r.Y, w: r.Width, h: r.Height }, zone).is_some())
+/// What a frame's dirty regions cover of the zone, all px in the monitor; empty when they do not reach it.
+fn dirty_parts(dirty: impl IntoIterator<Item = RectInt32>, zone: Rect) -> Vec<Rect> {
+    dirty.into_iter().filter_map(|r| intersect(Rect { x: r.X, y: r.Y, w: r.Width, h: r.Height }, zone)).collect()
 }
 
 /// Copies the zone's rows, `pitch` bytes apart in `mapped` and `row` bytes long, over `last`; whether a byte changed. An empty
@@ -916,13 +933,17 @@ mod tests {
     }
 
     #[test]
-    fn a_frame_is_read_when_a_dirty_region_reaches_the_zone() {
+    fn a_frame_is_read_where_its_dirty_regions_reach_the_zone() {
         let zone = Rect { x: 1140, y: 0, w: 600, h: 120 };
         let r = |x, y, w, h| RectInt32 { X: x, Y: y, Width: w, Height: h };
-        assert!(!touches(vec![], zone));
-        assert!(!touches(vec![r(0, 500, 300, 300), r(1740, 0, 50, 120)], zone), "beside the zone");
-        assert!(touches(vec![r(0, 500, 300, 300), r(1700, 100, 200, 200)], zone));
-        assert!(touches(vec![r(0, 0, 2880, 1800)], zone));
+        assert_eq!(dirty_parts(vec![], zone), vec![]);
+        assert_eq!(dirty_parts(vec![r(0, 500, 300, 300), r(1740, 0, 50, 120)], zone), vec![], "beside the zone");
+        // The rest of the frame is not the screen: no px outside a region may be read.
+        assert_eq!(
+            dirty_parts(vec![r(0, 500, 300, 300), r(1700, 100, 200, 200), r(1200, 10, 8, 8)], zone),
+            vec![Rect { x: 1700, y: 100, w: 40, h: 20 }, Rect { x: 1200, y: 10, w: 8, h: 8 }]
+        );
+        assert_eq!(dirty_parts(vec![r(0, 0, 2880, 1800)], zone), vec![zone]);
     }
 
     #[test]
