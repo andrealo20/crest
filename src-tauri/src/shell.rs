@@ -340,6 +340,8 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
             if selection_allowed(app, alerts, presenting) {
                 crate::clipboard::mask_alt();
             }
+            #[cfg(not(windows))]
+            let _ = (alerts, presenting);
         }
         Some(action) if pressed || matches!(action, Action::TranslateSelection { .. }) => run(app, action),
         _ => {}

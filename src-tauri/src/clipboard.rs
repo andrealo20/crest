@@ -364,8 +364,8 @@ static CAPTURE_LOCK: CaptureLock = CaptureLock::new();
 /// The capture lock, hand-rolled over a flag and a condvar instead of a plain `Mutex<()>`: the
 /// late-copy watcher has to keep the lock on its own thread (copy_selection), and a std
 /// `MutexGuard` is not `Send`, so it cannot move into that thread. This guard holds only a
-/// `&'static` reference to the lock, which is `Send`, and dropping it — on the capture thread,
-/// on the watcher thread, or while unwinding a panic — frees the lock and wakes the next press.
+/// `&'static` reference to the lock, which is `Send`, and dropping it (on the capture thread,
+/// on the watcher thread, or while unwinding a panic) frees the lock and wakes the next press.
 /// Poison is taken through `into_inner` everywhere: a panicked capture must not wedge every
 /// later press behind a poisoned flag.
 #[cfg(windows)]
@@ -405,7 +405,7 @@ impl Drop for CaptureLockGuard {
 }
 
 /// While a capture's simulated copy is on the clipboard, Crest's own history poll (spawn) records nothing:
-/// the selection is not a copy the user made. Other histories (Win+V, cloud) may still take it — only the
+/// the selection is not a copy the user made. Other histories (Win+V, cloud) may still take it: only the
 /// app in front decides what its copy carries, and no private mark can be added to it from here. The value
 /// is the generation of the capture that owns the flag, 0 when idle: its owner may clear only its own
 /// generation, never a newer capture's flag, and a newer capture takes the flag over at its start so a
@@ -419,8 +419,8 @@ static CAPTURING: AtomicU64 = AtomicU64::new(0);
 static CAPTURE_GEN: AtomicU64 = AtomicU64::new(0);
 
 /// Owns CAPTURING for one generation: dropping it clears the flag only while that generation still owns
-/// it, so every exit — landed, blocked, aborted, a panic unwinding through the copy, the watcher being
-/// superseded — leaves the flag as it should be without a clear at each return.
+/// it, so every exit (landed, blocked, aborted, a panic unwinding through the copy, the watcher being
+/// superseded) leaves the flag as it should be without a clear at each return.
 #[cfg(windows)]
 struct CapturingGuard(u64);
 
@@ -435,7 +435,7 @@ impl Drop for CapturingGuard {
 /// the shortcut's own key is consumed, so without it the Alt release that follows looks like Alt
 /// alone and a browser opens its menu, moving focus off the page before the selection is read.
 /// A terminal is the exception: it has no menu bar for Alt to open, and it clears its selection
-/// on key input — the mask key itself would erase the very selection the direct read is about
+/// on key input: the mask key itself would erase the very selection the direct read is about
 /// to take (Windows Terminal's TermControl exposes it perfectly well until a key arrives).
 #[cfg(windows)]
 pub fn mask_alt() {
@@ -457,7 +457,7 @@ pub fn mask_alt() {
 /// element confirms it is no password field, Ctrl+C is the fallback, then the old text goes back.
 /// A window/pane frame with no pattern answering is refused instead (uia_read): that shape is an
 /// embedded terminal as often as a self-drawn app like WeChat, which loses the copy path for now. "" when nothing was selected or the app would not
-/// copy. A password field is refused either way — read or copied, never — and so is a field whose
+/// copy. A password field is refused either way (read or copied, never), and so is a field whose
 /// password state UI Automation cannot confirm (a timeout, a failed query): refusing a translation is
 /// recoverable, sending a password to a provider is not. The simulated copy itself is refused (#280)
 /// in a terminal or console, where Ctrl+C interrupts instead of copying, and while the clipboard
@@ -481,7 +481,7 @@ pub fn capture_selection(uia: bool) -> (String, bool, Option<&'static str>) {
         // copy and waiting out its timeout (twice, with the retry) to learn the same thing. In a
         // terminal that answer is not trusted as "nothing selected": a visual selection there is
         // often not exposed as a text range at all, so the degenerate range says nothing about
-        // what the user marked — and the copy fallback is refused there anyway. The card then
+        // what the user marked, and the copy fallback is refused there anyway. The card then
         // says the terminal is not copied from and to copy by hand, which is true either way.
         // A classic console never answers the password question, so it arrives as
         // Unconfirmed; the terminal card is the true reason there, not the password one.
@@ -525,19 +525,19 @@ enum Uia {
     /// Nothing is selected, so nothing is read or copied and the simulated copy is skipped: UI
     /// Automation positively reports no selection (the text pattern supports selection and every
     /// range it returns is degenerate, with no pattern on the focused chain unable to answer, and
-    /// the focus is not a document — a focused document's degenerate empty range is not trusted,
+    /// the focus is not a document: a focused document's degenerate empty range is not trusted,
     /// see document_focus),
     /// the selection it returns is whitespace
     /// alone, or the focus holds no text selection at all (a menu, the desktop's icon list). An empty
-    /// selection carries no password state worth confirming — there is nothing to refuse — so this
+    /// selection carries no password state worth confirming (there is nothing to refuse), so this
     /// says nothing about the field; a selection that exists but cannot be confirmed is `Unconfirmed`.
     Empty,
     /// A password field: refused.
     Password,
     /// The password state could not be confirmed (timeout, failed query): refused, fail-closed.
     Unconfirmed,
-    /// Confirmed not a password field — by the enclosing element itself when a selection was found
-    /// with direct reading off, by the focused element itself when no pattern answered — but no
+    /// Confirmed not a password field (by the enclosing element itself when a selection was found
+    /// with direct reading off, by the focused element itself when no pattern answered), but no
     /// text was read: the caller copies instead.
     Copy,
 }
@@ -566,7 +566,7 @@ enum Pw {
 
 // A revealed password field loses its mark: the eye toggle on a login form swaps type=password for
 // type=text, IsPassword goes false, and the plain text sits there selectable. What still names it a
-// password is the field itself (name, help text, automation id, class — "password", "pwd", 密码 …)
+// password is the field itself (name, help text, automation id, class: "password", "pwd", 密码 …)
 // or the label beside it. A one-time-code field is the same case: a password manager shows
 // its TOTP in a plain text field labelled 验证码 (TOTP), IsPassword false, and the code is as
 // sendable as a password once read, so its names count here too. autocomplete is not exposed through UI Automation, so it cannot help.
@@ -592,8 +592,8 @@ fn says_password(text: &str, loose: bool) -> bool {
 /// neither does. The "otp" token counts only in mode 0: a hashed CSS class such as
 /// GitHub's `___uyOtp` splits into an "otp" token, and an identifier carrying one says
 /// nothing about the field. "totp" is specific enough to count in the field's own
-/// automation id or class (mode 1) — Bitwarden's field carries it there and no label
-/// at all — but not in a wrapper's (mode 2), which names the panel, not the field.
+/// automation id or class (mode 1), as Bitwarden's field carries it there and no label
+/// at all, but not in a wrapper's (mode 2), which names the panel, not the field.
 fn says_password_mode(text: &str, mode: u8) -> bool {
     let lower = text.to_lowercase();
     const WORDS: &[&str] = &["密码", "密碼", "验证码", "驗證碼", "認証コード", "인증번호", "パスワード", "비밀번호", "пароль", "mot de passe", "contraseña", "senha", "wachtwoord", "hasło", "heslo", "jelszó", "şifre", "รหัสผ่าน"];
@@ -641,8 +641,8 @@ fn field_says_password(strict: &[&str], loose: &[&str]) -> bool {
 }
 
 /// A wrapper around the field naming it a password, judged more strictly than the field itself:
-/// only a short name saying password outright counts — a long container name is page prose as often
-/// as it is a mark on this field — or its automation id / class, which are identifiers at any
+/// only a short name saying password outright counts (a long container name is page prose as often
+/// as it is a mark on this field), or its automation id / class, which are identifiers at any
 /// length, still never the loose "pass" token, and never help, description or aria text. Pure.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn container_says_password(name: &str, automation_id: &str, class_name: &str) -> bool {
@@ -651,7 +651,7 @@ fn container_says_password(name: &str, automation_id: &str, class_name: &str) ->
 
 /// Whether an IsPassword variant is an answer at all: only VT_BOOL (11) is. VT_EMPTY (the Ex query
 /// ignoring the default for a provider that does not support the property), VT_NULL and VT_ERROR
-/// are no answer — VariantToBoolean converts VT_EMPTY to false with S_OK, so converting first would
+/// are no answer: VariantToBoolean converts VT_EMPTY to false with S_OK, so converting first would
 /// read "never answered" as the element's own No and defeat the fail-closed Unknown. Pure.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn password_variant_answer(vt: u16, value: bool) -> Option<bool> {
@@ -659,8 +659,8 @@ fn password_variant_answer(vt: u16, value: bool) -> Option<bool> {
 }
 
 /// A focused document's empty answer is not trusted the way another control's is. A browser
-/// document reports the positive form — a degenerate caret range from a pattern claiming to
-/// track selection, with no text — even over a visible selection it cannot see: one inside
+/// document reports the positive form (a degenerate caret range from a pattern claiming to
+/// track selection, with no text) even over a visible selection it cannot see: one inside
 /// an aria-hidden region, or spanning the animated word spans a heading is built from, is
 /// excluded from its text provider while the user sees it marked and Ctrl+C copies it. No
 /// range evidence separates that from a truly empty selection: the endpoints compare equal,
@@ -668,7 +668,7 @@ fn password_variant_answer(vt: u16, value: bool) -> Option<bool> {
 /// finds the neighbouring word either way. So a focused document's degenerate empty range,
 /// once its ranges are confirmed not to be a password field's, clears one copy fallback
 /// instead of answering empty. The compromise is stated rather than hidden: a truly empty
-/// selection in a focused document also copies once — Ctrl+C with nothing selected changes
+/// selection in a focused document also copies once; Ctrl+C with nothing selected changes
 /// nothing on the clipboard, and the card still answers nothing selected, just slower (the
 /// copy waits out its landing window, about a second with the retry). That is a deliberate
 /// widening of the copy fallback past a positive empty report, confined to a focused
@@ -686,8 +686,8 @@ fn uia_read(read: bool) -> Uia {
     // The element or one of its parents is a password field: in a browser the focused element is often a
     // wrapper around the input, and the selection's enclosing element can sit inside it either way.
     // A parent answering true therefore vetoes at any depth, but a parent answering false confirms
-    // nothing about the element itself — a document or a form around a password field answers false
-    // too — so No is only the element's own readable false, and an element that never answers is
+    // nothing about the element itself (a document or a form around a password field answers false
+    // too), so No is only the element's own readable false, and an element that never answers is
     // Unknown, not No, however its parents answered. The Ex query with the default ignored is what
     // makes that distinction: the plain query answers the property's default (false) for an element
     // whose provider does not support IsPassword at all, which would read as its own No; ignored, it
@@ -695,8 +695,8 @@ fn uia_read(read: bool) -> Uia {
     // VariantToBoolean turns VT_EMPTY into false with S_OK: converted blindly, "never answered"
     // would read as the element's own No. Only a VT_BOOL is an answer (password_variant_answer);
     // anything else leaves the element Unknown. The price is refusing a copy from a text field
-    // whose provider never answers — a chat box in a browser answers false itself, so it is
-    // unaffected — and that is the fail-closed side to err on. A window/pane frame that never
+    // whose provider never answers (a chat box in a browser answers false itself, so it is
+    // unaffected), and that is the fail-closed side to err on. A window/pane frame that never
     // answers is refused the same way: an embedded terminal or a remote desktop looks exactly
     // like a self-drawn chat client there, and Ctrl+C in one of those stops a command.
     unsafe fn is_password(automation: &IUIAutomation, element: &IUIAutomationElement) -> Pw {
@@ -782,7 +782,7 @@ fn uia_read(read: bool) -> Uia {
     // button, link or list item a caption or a title, and none of those labels this field. A label
     // is short, too; a sentence mentioning passwords is prose. The scan must also finish: a wrapper
     // too large to scan whole is a page region, not a field wrapper, and a truncated count cannot
-    // prove this is its sole edit — nor that the one edit seen is this field — so it disqualifies
+    // prove this is its sole edit, nor that the one edit seen is this field, so it disqualifies
     // itself however the part seen looked. A label, an input wrap, an eye toggle and a hint fit
     // well inside the cap; a conversation, a sidebar or a login area elsewhere on the page do not.
     unsafe fn wrapper(automation: &IUIAutomation, walker: &IUIAutomationTreeWalker, root: &IUIAutomationElement, field: &IUIAutomationElement) -> (usize, bool) {
@@ -938,7 +938,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
             // fallback that reads such a selection; answering Unseen lets the walk and
             // the descendant scan look for a pattern that can answer, and the copy
             // decide where none can. A truly empty selection still answers Empty from
-            // the degenerate caret range below, which is the positive form — but only
+            // the degenerate caret range below, which is the positive form, but only
             // where no pattern on the focused chain answered Unseen: a wrapper above
             // this document can report its own degenerate caret while the selection
             // sits in the part this pattern cannot see, and that Empty must not win.
@@ -948,7 +948,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
         // start and end at the same place. Every range degenerate is a positive "nothing selected",
         // answered at once; a range that will not compare, or one with extent (whitespace, an
         // embedded object), is left to the copy fallback as before. The cap keeps a pathological
-        // provider from making the shortcut walk ranges forever — past it, copy decides.
+        // provider from making the shortcut walk ranges forever; past it, copy decides.
         // A degenerate range is a positive answer only from a pattern that claims to support
         // selection. One reporting SupportedTextSelection_None (a terminal's text pattern does)
         // returns the caret range even while text is visibly selected, so trusting its degenerate
@@ -983,7 +983,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
         // range whose text is empty or whitespace then answers Empty as before.
         // A selection exists: only now does its password state matter, and an empty one above
         // is answered as empty whatever the field is. Every range that will be read or copied
-        // is confirmed on its own enclosing element first — a multi-range selection can span
+        // is confirmed on its own enclosing element first: a multi-range selection can span
         // controls, and the first range's answer says nothing about the rest. A positive
         // password answer refuses; an enclosing element that cannot be reached, or will not
         // answer, leaves the selection unconfirmed and no text is read at all: another
@@ -1042,17 +1042,17 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
         if collected.trim().is_empty() {
             // Empty is a positive answer only from a degenerate range: start and end
             // at the same place, with no text. A non-degenerate range with no readable
-            // text is a selection the direct read cannot get the text of — a browser
+            // text is a selection the direct read cannot get the text of (a browser
             // heading built from split or animated spans reports ranges with extent
             // whose GetText comes back empty, while ordinary menu text on the same
-            // page reads fine — so that empty text must not kill the copy fallback,
+            // page reads fine), so that empty text must not kill the copy fallback,
             // which reads the selection the pattern could not. It answers Unseen and
             // lets the walk, then the copy, decide; every range was password-checked
             // above, and a terminal's copy is refused by its gate either way. A
             // degenerate range on a pattern reporting SupportedTextSelection_None is
-            // likewise no positive answer — that pattern does not claim to track the
+            // likewise no positive answer: that pattern does not claim to track the
             // selection at all, so its caret range says nothing about a selection in
-            // a part of the page it cannot see — and answers Unseen for the same reason.
+            // a part of the page it cannot see, and answers Unseen for the same reason.
             // A focused document's degenerate empty range is the remaining shape, and it
             // is not trusted either (document_focus): the same positive form covers a
             // selection inside an aria-hidden region or spanning animated word spans,
@@ -1092,7 +1092,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
         // card or a translation service. With no readable selection on any ancestor these
         // answer "nothing selected", not a copy and not a password refusal; the copy gates
         // below never see them. A real text selection inside such an item (renaming, an
-        // editor in a cell) is still read directly by the walk below when direct reading is on — only
+        // editor in a cell) is still read directly by the walk below when direct reading is on; only
         // the simulated copy is refused, and with direct reading off the answer is empty
         // at once rather than a copy that cannot be told from the entry itself.
         let window_pane_focus = matches!(control_type(&focused), 50032 | 50033);
@@ -1128,7 +1128,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
         let started = std::time::Instant::now();
         for step in 0..16 {
             // The caller's wait is 300 ms: an empty answer already in hand beats timing out
-            // into a password refusal while walking further ancestors — unless a pattern on
+            // into a password refusal while walking further ancestors, unless a pattern on
             // the chain already answered Unseen, which vetoes that Empty below and makes
             // the rest of the walk worth finishing.
             if saw_empty && !saw_unseen && started.elapsed() > Duration::from_millis(200) {
@@ -1168,7 +1168,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
         // frame holds the terminal control as a child, and that child's text pattern is the one
         // exposing the selection. Before answering Empty or falling to the copy, scan a bounded
         // descendant set (breadth-first, depth 8, 128 elements, inside the caller's 300 ms) for
-        // a text pattern with a real selection — even after an ancestor answered empty or
+        // a text pattern with a real selection, even after an ancestor answered empty or
         // unconfirmed, as that answer may be a wrapper's, not the control holding the selection.
         // A password answer there refuses as anywhere; an unconfirmed selection is remembered,
         // not read.
@@ -1178,7 +1178,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
                 // eats the budget; a window frame's control tree (tabs, panes, the terminal) is
                 // deeper and wider than 3 levels / 32 elements. The cap is 128, not more: every
                 // element costs cross-process UIA calls while the capture lock is held, and the
-                // common terminal case needs no scan at all — Windows Terminal focuses the
+                // common terminal case needs no scan at all: Windows Terminal focuses the
                 // TermControl itself, which the ancestor walk above already read. This scan is
                 // only for a frame focus, where the control sits a few levels down.
                 let mut queue = std::collections::VecDeque::from([(focused.clone(), 0usize)]);
@@ -1269,7 +1269,7 @@ fn read_selection(automation: &windows::Win32::UI::Accessibility::IUIAutomation,
 /// simulated copy must not overwrite them, as only the old text could be put back. Checked as late
 /// as the copy itself allows; a copy the user makes in the moment between is the one residue, and
 /// it is theirs to have just made. Text beside an image (a browser copy carrying both) is refused
-/// too — the image is the part that cannot be restored.
+/// too: the image is the part that cannot be restored.
 #[cfg(windows)]
 fn clipboard_holds_image_or_files() -> bool {
     unsafe {
@@ -1324,8 +1324,8 @@ fn is_terminal_class(class: &str) -> bool {
 
 /// A terminal's program name, exactly (the file name alone, any folder): the class above misses
 /// the Electron and GPU terminals, whose window class is their toolkit's. The false-positive cost
-/// is bounded — an unrelated program that happens to share one of these names loses only the
-/// simulated copy, never a direct UI Automation read, and the card says to copy by hand — while a
+/// is bounded: an unrelated program that happens to share one of these names loses only the
+/// simulated copy, never a direct UI Automation read, and the card says to copy by hand, while a
 /// missed terminal can have its running command interrupted, so the list errs on including.
 /// Shells inside an IDE (VS Code, JetBrains) are not listed: the program is the editor, whose own
 /// selection must keep working, and there the empty-selection answer above usually refuses first.
@@ -1405,7 +1405,7 @@ fn settle_sequence(limit: Duration) -> (u32, bool) {
 }
 
 /// What this capture's copy put on the clipboard, fixed at the snapshot: the text read from it, or
-/// files with no text. The restore judges against this and nothing later — content that arrives
+/// files with no text. The restore judges against this and nothing later: content that arrives
 /// after the snapshot is never absorbed as the expected copy.
 #[cfg(windows)]
 enum RestoreExpected {
@@ -1447,7 +1447,7 @@ fn first_seen_copy(window: Duration) -> Option<RestoreExpected> {
 
 /// Put `before` back over this capture's copy, judging by content rather than by the clipboard
 /// sequence alone. A clipboard manager (Ditto and its kin) may rewrite the formats of a copy it
-/// just took — a file copy especially — moving the sequence again after the copy settled, or may
+/// just took (a file copy especially), moving the sequence again after the copy settled, or may
 /// hold the clipboard open while it reads, so a restore checked against one sequence value and
 /// tried once is skipped and the selection (or the files) is left as the clipboard's content.
 /// For a short window the restore is retried while the clipboard still holds this capture's copy,
@@ -1455,7 +1455,7 @@ fn first_seen_copy(window: Duration) -> Option<RestoreExpected> {
 /// and neither is a new image or file copy where a text was expected: no text plus an image or
 /// files format is that copy, not a manager mid-rewrite, and the restore gives up at once. Where
 /// files were expected, files still there are this capture's (a manual file copy inside the
-/// window cannot be told from them and is put back over — the accepted residue); an empty or
+/// window cannot be told from them and is put back over, the accepted residue); an empty or
 /// unreadable clipboard with no image/files format is a manager mid-rewrite and is retried until
 /// the window ends, then restored rather than left cleared.
 #[cfg(windows)]
@@ -1480,7 +1480,7 @@ fn restore_before(before: Option<&str>, expected: RestoreExpected) {
         // An image or file copy may carry an empty text format beside it, so empty text
         // alone does not say the clipboard is ours or a manager mid-rewrite: with an image
         // format and no files, it is a new image copy of the user's and is protected
-        // whatever was expected except a Picture (this capture's own copy) — the None case
+        // whatever was expected except a Picture (this capture's own copy): the None case
         // below is not the only shape an image arrives in. Empty text with CF_HDROP where a
         // text was expected is the same shape for files and is protected likewise; where
         // files were expected, that clipboard is this capture's own file copy and the
@@ -1511,7 +1511,7 @@ fn restore_before(before: Option<&str>, expected: RestoreExpected) {
                 false
             }
             // Files were copied: files still there (CF_HDROP, whatever else rides along) are ours
-            // to put back over; an image with no files is a new copy of the user's, protected —
+            // to put back over; an image with no files is a new copy of the user's, protected:
             // the formats tell it apart, unlike a manual file copy. Neither there is a manager
             // between formats, retried below. A text that arrived meanwhile is protected too.
             (RestoreExpected::Files, None) => {
@@ -1553,7 +1553,7 @@ fn restore_before(before: Option<&str>, expected: RestoreExpected) {
 
 /// Whether what the copy just put on the clipboard carries a private mark (is_private):
 /// a password manager's entry copied by Ctrl+C is marked "don't record", and such a copy
-/// is never used, however the focus check judged the field — the marks are the app's own
+/// is never used, however the focus check judged the field: the marks are the app's own
 /// statement about the content. A clipboard that stays held through the retries cannot be
 /// told either way and answers private: refusing a translation is recoverable, sending a
 /// marked secret to a provider is not.
@@ -1575,7 +1575,7 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
     // What was on the clipboard before, to put back after. Only a clipboard with no text on it may
     // be restored as empty: a clipboard another process is holding (a manager, Excel) answers
     // ClipboardOccupied, and treating that as "no text" would clear the user's text on the restore.
-    // Occupied, or a text that cannot be converted, gives the capture up before anything is sent —
+    // Occupied, or a text that cannot be converted, gives the capture up before anything is sent;
     // the card says nothing was selected, which is wrong in detail but leaves the clipboard alone,
     // and pressing again once the holder lets go works. The sequence is read around the text and
     // must not move between the two: a copy landing in between would make `before` stale, and the
@@ -1625,7 +1625,7 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
         }
         if attempt > 0 {
             // Half a second has passed since the check, long enough for focus to move inside the
-            // same window — onto a password field the first chord never threatened. The password
+            // same window, onto a password field the first chord never threatened. The password
             // judgement is cheap next to the wait already spent, so it runs again and only a
             // fresh Copy clears the retry; before the first chord it just ran in capture_selection,
             // and the foreground recheck above covers the gap since. A refusal still leaves the
@@ -1669,7 +1669,7 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
         sent_once = true;
         if wait_for(Duration::from_millis(400), || unsafe { GetClipboardSequenceNumber() } != seq) {
             // Any increase is taken for this capture's copy, however many steps: some apps write
-            // the clipboard in two rounds (text, then rich formats — WeChat does), and the
+            // the clipboard in two rounds (text, then rich formats, as WeChat does), and the
             // sequence moves once per round. A manual copy inside this same window cannot be
             // told from that second round; that residue is accepted, as with the late-copy
             // watcher below. The read waits for the sequence to settle first (below), so the
@@ -1684,12 +1684,12 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
         }
         // A slow app may still deliver the copy after this. Watch briefly off-thread: a sequence
         // move within that window, with the same window in front, is taken for ours and put
-        // back once the sequence settles — however many steps it moved, as an app writing in
+        // back once the sequence settles, however many steps it moved, as an app writing in
         // two rounds moves it twice for one copy. Anything later cannot be told from the user's
         // own copy, and overwriting that would be worse than leaving a late selection behind.
         // The window is 200 ms, kept that short because every millisecond of it is a span in
         // which the user's own manual copy is indistinguishable from the late one and would be
-        // put back over — inside 200 ms that residue remains and is accepted. The watcher keeps
+        // put back over; inside 200 ms that residue remains and is accepted. The watcher keeps
         // the capture lock (and the CAPTURING guard) until it finishes, so the next press cannot
         // start a round whose `before` is this round's selection, nor clear this round's flag:
         // it waits out the window (and the short settle after a move) instead, on its own thread.
@@ -1701,7 +1701,7 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
                 // The expected copy is fixed from what is there as the change is first seen, not
                 // from whatever a long settle ends on: a copy the user makes during the settle is
                 // then a different content and the restore leaves it alone. The settle itself is
-                // short — only the second round of a two-round copy is waited for — so the span
+                // short (only the second round of a two-round copy is waited for), so the span
                 // in which a manual copy can be taken for the late one stays near the 200 ms.
                 // Retried briefly: the sequence moves before the text is always readable, and a
                 // clipboard held at first sight must not abandon the restore with the selection
@@ -1726,7 +1726,7 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
     // Fix the candidate as the copy is first seen, before any settle: the settle only lets a
     // second round (rich formats after the text) finish so the restore is not overwritten by a
     // round still in flight; it never re-decides what the copy was. A copy the user makes during
-    // the settle is then a different content — neither translated (the candidate stands) nor put
+    // the settle is then a different content, neither translated (the candidate stands) nor put
     // back over (restore_before leaves a different content alone). A clipboard that never goes
     // quiet inside the cap still gets its candidate restored over if it is still there, rather
     // than being left with the selection on it. When nothing could be fixed at first sight,
@@ -1743,8 +1743,8 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
         // Read again after the settle whether or not the text still matches the candidate:
         // a second round may change the text (a trailing newline) and add the marks with
         // it, and the first round's text is then no safer to send. A private copy the user
-        // made during the settle refuses the translation too — recoverable, unlike sending
-        // a marked secret — and the restore below leaves that copy alone either way.
+        // made during the settle refuses the translation too (recoverable, unlike sending
+        // a marked secret), and the restore below leaves that copy alone either way.
         private = copied_is_private();
     }
     if crate::vault::secret_on_clipboard() {
@@ -1761,7 +1761,7 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
         // Nothing readable at first sight: no candidate was fixed, so nothing here can be
         // told from a copy the user made during the settle. Reading the clipboard now and
         // adopting what is there would translate that copy and then put `before` back over
-        // it — the exact absorption the first-seen snapshot exists to prevent. The capture
+        // it, the exact absorption the first-seen snapshot exists to prevent. The capture
         // gives up instead: no translation, and no restore either, as there is no fixed
         // content to judge a restore against and putting `before` back blind could cover
         // the user's own copy. The clipboard is left as it stands; an empty copy may have
@@ -1801,7 +1801,7 @@ fn copy_selection(front: isize, generation: u64, lock: CaptureLockGuard) -> (Str
     (text.chars().take(5001).collect(), false, None)
 }
 
-/// Ctrl+C, with every modifier let go first — Ctrl included — so the chord is clean even while the
+/// Ctrl+C, with every modifier let go first (Ctrl included), so the chord is clean even while the
 /// shortcut's keys are still physically held: held Alt or Shift would turn it into another
 /// combination in the app in front. First a harmless key (VK 0xE8, unassigned; AutoHotkey's menu
 /// mask): Windows activates the menu bar when Alt is released with nothing else pressed in between,
@@ -2451,7 +2451,7 @@ mod tests {
         assert!(!says_password("Primer_Brand__Heading--5___uyOtp", true));
         assert!(!container_says_password("", "", "Primer_Brand__Heading--5___uyOtp"));
         assert!(!container_says_password("聊天记录", "", ""));
-        // Bitwarden's field: no label, automation id "totp" — the field's own identifier
+        // Bitwarden's field: no label, automation id "totp"; the field's own identifier
         // counts, a wrapper's does not.
         assert!(field_says_password(&[""], &["totp"]));
         assert!(!container_says_password("", "", "totp-wrap"));
