@@ -1,3 +1,4 @@
+import { iconsReady } from "../../../ui/iconset";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
@@ -38,7 +39,7 @@ function App() {
   );
 }
 
-void startLanguage(settings).then(() =>
+void Promise.all([startLanguage(settings), iconsReady()]).then(() =>
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <App />

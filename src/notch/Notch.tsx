@@ -1021,6 +1021,14 @@ const Dock = memo(function Dock({ tabs, activeId, liquid, fades, top, plus, name
   const fade = more.start || more.end ? `linear-gradient(${document.documentElement.dir === "rtl" ? 270 : 90}deg, ${more.start ? "transparent, #000 20px" : "#000"}, ${more.end ? "#000 calc(100% - 20px), transparent" : "#000"})` : undefined;
   const capsule = useRef<HTMLDivElement>(null);
   const { pointed, handlers, settle } = useBarDrop(capsule, strip, activeId, toolIds);
+  // A quick pass over the dock should not download every tool along the way.
+  useEffect(() => {
+    if (!pointed || pointed === activeId) return;
+    const view = tabs.find((tab) => tab.id === pointed)?.View;
+    if (!view?.preload) return;
+    const timer = setTimeout(view.preload, 80);
+    return () => clearTimeout(timer);
+  }, [pointed, activeId, tabs]);
   const settleNow = useRef(settle);
   settleNow.current = settle;
   const root = useRef<HTMLDivElement>(null);
@@ -1113,6 +1121,7 @@ const Dock = memo(function Dock({ tabs, activeId, liquid, fades, top, plus, name
               hue={tab.hue}
               active={tab.id === activeId}
               pointed={pointed === tab.id}
+              preload={tab.View.preload}
               liquid={glassBar}
               lens={pointed === tab.id ? mag : 1}
               grow={grow}
@@ -1252,6 +1261,7 @@ const DockButton = memo(function DockButton(props: {
   hue?: Hue;
   active: boolean;
   pointed: boolean;
+  preload?: () => Promise<void>;
   liquid: boolean;
   lens: number;
   grow?: boolean;
@@ -1280,6 +1290,8 @@ const DockButton = memo(function DockButton(props: {
     <button
       ref={ref}
       data-tool={props.id}
+      onFocus={props.preload}
+      onPointerDownCapture={props.preload}
       aria-label={props.label}
       aria-current={props.active ? "page" : undefined}
       title={props.label}

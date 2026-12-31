@@ -52,17 +52,47 @@ import {
   type IconWeight,
 } from "@phosphor-icons/react";
 import { design } from "../design/design";
-import { LIGHT, PATHS } from "./material-paths";
+import { createStore } from "../lib/store";
 import { MATERIAL_NAMES, type RowSymbol } from "./materialNames";
 
 export * from "@phosphor-icons/react";
 
+// Load the path table once per window, only for Material. A late answer must respect a switch back to Crest.
+type Symbols = typeof import("./material-paths");
+const activeSymbols = createStore<Symbols | null>(null);
+let symbols: Symbols | null = null;
+let loading: Promise<void> | undefined;
+
+function syncSymbols() {
+  const enabled = design.get() === "material";
+  if (enabled && !symbols) {
+    loading ??= import("./material-paths").then(
+      (paths) => {
+        symbols = paths;
+        if (design.get() === "material") activeSymbols.set(paths);
+      },
+      () => {
+        // Draw the original icons until the next change of style retries the import.
+        loading = undefined;
+      },
+    );
+  }
+  const next = enabled ? symbols : null;
+  if (next !== activeSymbols.get()) activeSymbols.set(next);
+}
+design.subscribe(syncSymbols);
+syncSymbols();
+
+/** A window starting in Material waits for its icons alongside the dictionary. */
+export function iconsReady() {
+  return design.get() === "material" ? loading : undefined;
+}
+
 /**
- * Phosphor's `Ph` under the Crest style. Under Material, the Material Symbol materialNames.ts gives `name`, drawn by Phosphor's own
- * IconBase so that size, color, mirrored, alt and the rest behave the same: bold is the outline at weight 500, regular the outline at
- * 300, fill the filled shape, and duotone the outline with the filled shape at 20 %, as Phosphor draws it.
+ * Bold is the outline at weight 500, regular the outline at 300, fill the filled shape, and duotone the outline with the filled
+ * shape at 20 %, as Phosphor draws it.
  */
-export function material(Ph: Icon, name: string): Icon {
+function symbolWeights({ LIGHT, PATHS }: Symbols, name: string) {
   const glyph = MATERIAL_NAMES[name];
   const [outline, fill] = PATHS[glyph];
   // The same two paths at every weight, so a change of weight fades one into the other (.icon-fade in global.css, which keeps time
@@ -78,7 +108,7 @@ export function material(Ph: Icon, name: string): Icon {
       <path d={d} />
     );
   const regular = draw(LIGHT[glyph] ?? outline, 1, 0);
-  const weights = new Map<IconWeight, ReactElement>([
+  return new Map<IconWeight, ReactElement>([
     ["thin", regular],
     ["light", regular],
     ["regular", regular],
@@ -86,9 +116,17 @@ export function material(Ph: Icon, name: string): Icon {
     ["fill", draw(outline, 0, 1)],
     ["duotone", draw(outline, 1, 0.2)],
   ]);
-  const C = forwardRef<SVGSVGElement, Parameters<Icon>[0]>((props, ref) =>
-    design.use() === "material" ? <IconBase ref={ref} viewBox="0 -960 960 960" {...props} weights={weights} /> : <Ph ref={ref} {...props} />,
-  );
+}
+
+/** Build the paths for each glyph only on its first Material render. IconBase keeps Phosphor's props and ref. */
+export function material(Ph: Icon, name: string): Icon {
+  let weights: Map<IconWeight, ReactElement> | undefined;
+  const C = forwardRef<SVGSVGElement, Parameters<Icon>[0]>((props, ref) => {
+    const active = activeSymbols.use();
+    if (!active) return <Ph ref={ref} {...props} />;
+    weights ??= symbolWeights(active, name);
+    return <IconBase ref={ref} viewBox="0 -960 960 960" {...props} weights={weights} />;
+  });
   C.displayName = Ph.displayName;
   return C as Icon;
 }
@@ -304,9 +342,11 @@ export const AlarmIcon = Alarm;
 
 /** A settings row's Material Symbol, as its outline: shown only under Material, so it needs no Phosphor counterpart. */
 export function MaterialSymbol({ name, size = 24, className, style }: { name: RowSymbol; size?: number; className?: string; style?: CSSProperties }) {
+  const active = activeSymbols.use();
+  if (!active) return null;
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 -960 960 960" fill="currentColor" className={className} style={style}>
-      <path d={PATHS[name][0]} />
+      <path d={active.PATHS[name][0]} />
     </svg>
   );
 }

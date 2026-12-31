@@ -1,3 +1,4 @@
+import { iconsReady } from "../../../ui/iconset";
 import { StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MotionConfig } from "motion/react";
@@ -93,7 +94,7 @@ const asked = Promise.all([
   settingsWindow.takeSection().then((section) => section && shown && open(section)),
   settingsWindow.takeQuery().then((query) => query && shown && search(query)),
 ]).catch(() => {});
-void Promise.all([startLanguage(settings), Promise.race([asked, new Promise((r) => setTimeout(r, 100))])]).then(() => {
+void Promise.all([startLanguage(settings), iconsReady(), Promise.race([asked, new Promise((r) => setTimeout(r, 100))])]).then(() => {
   ready = true;
   mount();
 });
