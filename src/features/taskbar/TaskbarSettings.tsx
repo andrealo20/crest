@@ -475,7 +475,7 @@ export function TaskbarApps() {
  * Colours, theme and the glass's sliders are the ones of Notch → Themes.
  */
 export function TaskbarLook() {
-  const { shape, height, iconSize, widgetSize, surface, transparency, glass, glassLook, plusDock, autoHide, position, marks, startIcon, keepClear, magnify } = settings.use().taskbar;
+  const { shape, height, iconSize, widgetSize, surface, transparency, glass, glassLook, plusDock, pointerGlow, autoHide, position, marks, startIcon, keepClear, magnify } = settings.use().taskbar;
   // The bar keeps a strip of the work area: docked, or another shape with Keep room for the bar (#108).
   const reserving = shape === "docked" || keepClear;
   // Brand names stay as they are, as the Style row's button writes them.
@@ -637,6 +637,21 @@ export function TaskbarLook() {
           <Switch label={t("Auch die Werkzeugleiste der Notch")} checked={plusDock} onChange={(on) => setTaskbar({ plusDock: on })} />
         </Row>
       )}
+      <Row icon="flare" label={<span className="whitespace-normal">{t("Licht am Mauszeiger")}</span>}>
+        <Segmented<typeof pointerGlow>
+          id="taskbar-pointer-glow"
+          size="sm"
+          label={t("Licht am Mauszeiger")}
+          value={pointerGlow}
+          onChange={(pointerGlow) => setTaskbar({ pointerGlow })}
+          options={[
+            { value: "off", label: t("Kein Licht") },
+            { value: "soft", label: t("Sanft") },
+            { value: "standard", label: t("Standard") },
+            { value: "strong", label: t("Verstärkt") },
+          ]}
+        />
+      </Row>
       {/* The notch's glass sliders (Notch → Themes shows them only with the notch's glass on); both of the bar's looks read them. */}
       {live && glass && (
         <>

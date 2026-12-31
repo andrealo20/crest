@@ -63,6 +63,12 @@ const easeOut = [0.23, 1, 0.32, 1] as const;
 /** Quick fade for overlays ("Copied", status changes). */
 export const fade: Transition = { duration: 0.16 * slow, ease: easeOut };
 
+/** A short, critically damped follow keeps the taskbar light close to a fast pointer. */
+export const pointerLight = {
+  follow: physics(0.11, 0),
+  leave: { duration: 0.2 * slow, ease: "easeOut" } satisfies Transition,
+};
+
 /** Crossfade for large areas (covers, charts), a bit calmer. */
 export const crossfade = { duration: 0.4 * slow, ease: "easeInOut" } satisfies Transition;
 

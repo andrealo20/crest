@@ -2594,5 +2594,8 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "インポートされるのは、名前、ユーザー名、パスワード、2FA コードだけです。メモ、Web アドレス、その他のフィールドはファイルにのみ残ります。不要になったら暗号化されていないファイルを削除してください。",
  "Ausgeblendete Symbole von Windows anzeigen": "Windows の隠れているアイコンを表示",
  "Lautstärkemixer im Leerlauf anzeigen": "再生していないときも音量ミキサーを表示",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "何も再生されていないときでも音楽ツールに音量ミキサーを表示します"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "何も再生されていないときでも音楽ツールに音量ミキサーを表示します",
+  "Licht am Mauszeiger": "マウスポインターの光",
+  "Kein Licht": "オフ",
+  "Verstärkt": "強め"
 }
