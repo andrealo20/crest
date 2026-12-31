@@ -76,6 +76,7 @@ export function togglePin() {
  * must not open the notch then, or the button would vanish before the click. Cleared when the pointer leaves.
  */
 export const noticeHover = createStore(false);
+export const overAgent = createStore(false);
 
 /** The notch is open: the closed row and its notices (a break, say) are not on screen. */
 export const notchOpen = createStore(false);
@@ -122,7 +123,7 @@ export function useNotchState(onOpening?: RefObject<(() => void) | null>) {
     (ms: number, s: NotchStatus) => {
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => {
-        if (s === "open" && statusRef.current === "peek" && noticeHover.get()) return;
+        if (s === "open" && statusRef.current === "peek" && (noticeHover.get() || overAgent.get())) return;
         setStatus(s);
       }, ms);
     },
@@ -201,20 +202,21 @@ export function useNotchState(onOpening?: RefObject<(() => void) | null>) {
     [later],
   );
 
-  // Off a notice button but still on the notch (peeking) → the hover delay starts again.
-  useEffect(
-    () =>
-      noticeHover.subscribe(() => {
-        const s = settings.get();
-        const fs = fullscreen.get();
-        if (!noticeHover.get() && hovering.current && statusRef.current === "peek" && openModeNow(s.openMode, s.fullscreenOpen, fs) === "hover") {
-          const delay = hoverDelayNow(hoverDelayMs[s.hoverDelay], s.fullscreenOpen, fs, s.fullscreenHoldMs);
-          setHold(isFullscreenHold(s.openMode, s.fullscreenOpen, fs) ? { ms: delay, run: ++holdSeq.current } : null);
-          later(delay, "open");
-        }
-      }),
-    [later],
-  );
+  // Only restart the delay once the pointer has left both kinds of controls.
+  useEffect(() => {
+    const resume = () => {
+      if (noticeHover.get() || overAgent.get() || !hovering.current || statusRef.current !== "peek") return;
+      const s = settings.get();
+      const fs = fullscreen.get();
+      if (openModeNow(s.openMode, s.fullscreenOpen, fs) !== "hover") return;
+      const delay = hoverDelayNow(hoverDelayMs[s.hoverDelay], s.fullscreenOpen, fs, s.fullscreenHoldMs);
+      setHold(isFullscreenHold(s.openMode, s.fullscreenOpen, fs) ? { ms: delay, run: ++holdSeq.current } : null);
+      later(delay, "open");
+    };
+    const offHover = noticeHover.subscribe(resume);
+    const offAgent = overAgent.subscribe(resume);
+    return () => { offHover(); offAgent(); };
+  }, [later]);
 
   // Unpinned and the cursor is outside → close now.
   useEffect(

@@ -47,6 +47,8 @@ import { detectReset, newResetTracker, resetAlertAllowed } from "../../features/
 import { finishedDownload } from "../../features/downloads/store";
 import { downloadNotice } from "../../features/downloads/DownloadNotice";
 import { noticeCard } from "./NoticeCard";
+import { useAgentNotice } from "../../features/agents/activity-store";
+import { AgentNoticeButton, agentNoticeIconSize, agentNoticeLabel } from "./AgentNotice";
 import { powerTimer, type PowerRefusal } from "../../features/overview/store";
 import { powerNotice, powerRefusedNotice, usePowerWarning } from "../../features/overview/PowerNotice";
 import { alertsRevealNow, reveal as revealNotch } from "../revealer";
@@ -147,6 +149,7 @@ export function NoticeLayer({ max, scale, onSize, urgentOnly, breakAnyway = fals
   const track = useTrackCaption(!closed.parts.title);
   const status = statusAlert.use();
   const pop = popping.use();
+  const agent = useAgentNotice();
   const ask = asks.use()[0];
   const due = dueTasks.use();
   const drink = waterDue.use();
@@ -181,6 +184,7 @@ export function NoticeLayer({ max, scale, onSize, urgentOnly, breakAnyway = fals
     download: !urgentOnly && !!download && !presenting,
     status: !!status,
     notice: !!pop,
+    agent: !urgentOnly && !!agent && !presenting,
     quota: !urgentOnly && !!rise && (closed.quotaAlerts || !!rise.reset),
     track: !urgentOnly && !!track,
     refused: !!refusal,
@@ -343,6 +347,11 @@ export function NoticeLayer({ max, scale, onSize, urgentOnly, breakAnyway = fals
     ({ width, height, key, body } = askNotice(ask, max));
   } else if (kind === "notice" && pop) {
     ({ width, height, key, body } = noticePop(pop, max));
+  } else if (kind === "agent" && agent) {
+    const label = agentNoticeLabel(agent);
+    width = Math.min(max, agentNoticeIconSize(agent, ICON) + GAP + measureText(label));
+    key = `agent:${agent.id}`;
+    body = <AgentNoticeButton notice={agent} label={label} size={ICON} gap={GAP} />;
   } else if (kind === "quota" && rise) {
     const used = Math.round(Math.min(100, Math.max(0, rise.used)));
     const name = brandName[rise.provider as UsageId] ?? rise.provider;

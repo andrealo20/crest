@@ -1,3 +1,5 @@
+import { useAgentActivityBadges } from "../../features/agents/activity-store";
+import { AGENT_ACTIVITY_SIZE, AgentActivityBadge } from "../../features/agents/AgentActivityBadge";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "motion/react";
 import { content, fade, springs } from "../../design/motion";
@@ -173,6 +175,10 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
         draw: (p) => <Carousel items={readings.map((r) => <ReadingView key={r.id} reading={r} />)} gap={READING_GAP} window={p.window!} width={p.width} paused={hovered || covered} />,
       });
     }
+  }
+  const badge = useAgentActivityBadges().claude;
+  if (badge && (badge.phase !== "finished" || (!lyricOnly && !musicOnly))) {
+    fixed("agent", AGENT_ACTIVITY_SIZE, () => <AgentActivityBadge source="claude" covered={covered} {...badge} />);
   }
   if (awakeOn) fixed("awake", 13, () => <Coffee size={13} weight="fill" className="text-label-2" aria-label={t("PC bleibt wach")} />);
   if (scheduledPower) {

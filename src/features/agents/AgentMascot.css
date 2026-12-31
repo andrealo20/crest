@@ -1,0 +1,72 @@
+/* Fill the small gap around the mascot without shifting the neighbouring parts. */
+.agent-trigger::before { content: ""; position: absolute; inset: -3px; }
+.agent-mascot__smile,
+.agent-mark[data-pose="completed"] .agent-mascot__eyes { display: none; }
+.agent-mark[data-pose="completed"] .agent-mascot__smile { display: block; }
+.agent-mark[data-pose="input"] > svg { transform: rotate(-12deg); }
+.agent-sign {
+  position: absolute;
+  top: -1px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--color-orange);
+  color: var(--color-notch);
+  font: 800 10px/1 system-ui;
+  box-shadow: 0 0 0 1px var(--color-notch);
+}
+.agent-mark[data-pose="failed"] .agent-sign { background: var(--color-red); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-mark > svg { transition: transform .2s ease; }
+  .agent-mark:is([data-pose="approval"], [data-pose="completed"]) > svg {
+    animation: agent-hop .5s cubic-bezier(.22,.76,.24,1);
+  }
+  .agent-sign, .agent-rest { animation: agent-appear .22s cubic-bezier(.22,.76,.24,1); }
+}
+@keyframes agent-appear {
+  from { opacity: 0; transform: scale(.76); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes agent-hop {
+  0%, 100% { transform: none; }
+  18% { transform: translateY(1px) scaleY(.92); }
+  47% { transform: translateY(-2px) scaleY(1.04); }
+  76% { transform: translateY(.5px) scaleY(.97); }
+}
+
+.agent-mascot {
+  display: block;
+  flex: none;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .agent-mascot[data-mascot-running] .agent-mascot__eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mascot-blink 4.6s ease-in-out infinite;
+  }
+
+  .agent-mascot[data-mascot-running][data-mascot="claude"] .agent-mascot__arm-left {
+    animation: mascot-tap 1.8s steps(1) infinite;
+  }
+
+  .agent-mascot[data-mascot-running][data-mascot="claude"] .agent-mascot__arm-right {
+    animation: mascot-tap 1.8s steps(1) -0.9s infinite;
+  }
+
+}
+
+@keyframes mascot-blink {
+  0%, 47%, 51%, 100% { transform: scaleY(1); }
+  49% { transform: scaleY(.12); }
+}
+
+@keyframes mascot-tap {
+  0%, 28%, 44%, 100% { transform: translateY(0); }
+  14%, 36% { transform: translateY(-2.64px); }
+}

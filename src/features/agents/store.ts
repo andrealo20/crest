@@ -24,7 +24,7 @@ export interface AgentsState {
 
 export const agents = createStore<AgentsState>({ sessions: [], skipped: 0, waits: new Map(), error: null, loading: false, updatedAt: null });
 
-/** Mounted views: the tool is on screen, so the notch is open. Nothing is read otherwise. */
+/** The Agents page and opt-in closed notch share a single reader. */
 let viewers = 0;
 let timer: ReturnType<typeof setTimeout> | null = null;
 let inFlight: Promise<void> | null = null;
@@ -95,8 +95,9 @@ export function refreshAgentsNow() {
 }
 
 /** Read immediately on open and resume. A lock or sleep stops even a still-mounted view. */
-export function useAgentsViewer() {
+export function useAgentsViewer(enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     if (viewers++ === 0) {
       hidden = false;
       refreshAgentsNow();
@@ -121,5 +122,5 @@ export function useAgentsViewer() {
         timer = null;
       }
     };
-  }, []);
+  }, [enabled]);
 }
