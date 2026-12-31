@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "{app} reste dans l'encoche même quand une autre application joue",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "Les paroles ne sont recherchées que pour les morceaux de 20 minutes au plus dont la durée est connue",
  "Quellen": "Sources",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Les sources sont consultées dans l’ordre jusqu’à ce que l’une trouve le morceau. Les données du morceau ne sont envoyées que si les paroles sont activées (titre, artiste et durée, ou identifiant du morceau à NetEase).",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "Interrogées de haut en bas jusqu'à ce que l'une ait le morceau. Seuls le titre, l'artiste et la durée sont envoyés, et seulement quand les paroles sont activées.",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "Base de données communautaire ouverte, API gratuite sans clé",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "API non officielle, sans compte ; synchronisation par mot, traductions et romanisation",

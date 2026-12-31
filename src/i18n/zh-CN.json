@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "即使其他应用在播放，{app} 也会留在刘海中",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "仅为时长已知且不超过 20 分钟的歌曲查找歌词",
  "Quellen": "来源",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "按从上到下的顺序查询。仅在开启歌词时发送歌曲信息：歌名、艺人和时长；若已识别网易云歌曲编号，可直接用编号向网易云查询。",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "按从上到下的顺序查询，直到有来源找到这首歌。只发送歌名、艺人和时长，且仅在开启歌词时发送。",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "开放的社区数据库，免费 API，无需密钥",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "非官方 API，无需账户；支持逐字时间轴、翻译和罗马音",

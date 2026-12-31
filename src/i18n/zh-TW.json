@@ -1089,6 +1089,7 @@
 "{app} bleibt in der Notch, auch wenn eine andere App spielt": "即使其他應用程式正在播放，{app} 仍保留在 Notch 中",
 "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "僅查詢長度已知且在 20 分鐘以內的歌曲歌詞",
 "Quellen": "來源",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "依序查詢各個來源，直到找到歌曲。僅在開啟歌詞時傳送歌名、演出者與長度，或將歌曲 ID 傳送給網易雲音樂。",
 "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "由上至下依序查詢，直到找到歌曲為止。僅在開啟歌詞時傳送歌名、演出者與長度。",
 "Offene Community-Datenbank, freie API ohne Schlüssel": "開放社群資料庫，免金鑰免費 API",
 "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "非官方 API，免帳戶；支援逐字時間軸、翻譯與拼音/羅馬字",

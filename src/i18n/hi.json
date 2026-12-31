@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "{app} नॉच में रहता है, भले ही कोई दूसरा ऐप चल रहा हो",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "बोल केवल 20 मिनट तक के और ज्ञात लंबाई वाले गानों के लिए खोजे जाते हैं",
  "Quellen": "स्रोत",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "गाना मिलने तक स्रोतों से क्रम में पूछा जाता है। गाने की जानकारी केवल बोल चालू होने पर भेजी जाती है (शीर्षक, कलाकार और अवधि, या NetEase को गाने की आईडी)।",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "ऊपर से नीचे क्रम में पूछे जाते हैं, जब तक किसी के पास गाना न मिले। केवल शीर्षक, कलाकार और लंबाई भेजी जाती है, और केवल तब जब बोल चालू हों।",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "खुला सामुदायिक डेटाबेस, बिना कुंजी का मुफ़्त API",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "अनौपचारिक API, बिना खाते के; शब्द टाइमिंग, अनुवाद और रोमनीकरण",

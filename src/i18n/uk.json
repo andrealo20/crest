@@ -1089,6 +1089,7 @@
  "{app} bleibt in der Notch, auch wenn eine andere App spielt": "{app} залишається у вирізі, навіть коли грає інша програма",
  "Songtexte nur für Songs bis 20 Minuten mit bekannter Länge": "Тексти шукаються лише для пісень тривалістю до 20 хвилин із відомою довжиною",
  "Quellen": "Джерела",
+  "Werden von oben nach unten gefragt, bis eine den Song hat. Nur bei aktiven Songtexten werden Titeldaten gesendet (Titel, Interpret und Länge oder die Song-ID an NetEase).": "Джерела перевіряються по черзі, доки не знайдеться пісня. Лише коли ввімкнено текст пісні, надсилаються назва, виконавець і тривалість або ідентифікатор пісні до NetEase.",
  "Werden von oben nach unten gefragt, bis eine den Song hat. Gesendet werden nur Titel, Interpret und Länge, und nur wenn Songtexte an sind.": "Опитуються зверху вниз, доки одне не знайде пісню. Надсилаються лише назва, виконавець і тривалість, і тільки коли тексти пісень увімкнено.",
  "Offene Community-Datenbank, freie API ohne Schlüssel": "Відкрита база спільноти, безкоштовний API без ключа",
  "Inoffizielle API ohne Konto; Wort-Timing, Übersetzungen und Lautschrift": "Неофіційний API без облікового запису; пословний таймінг, переклади й транскрипція",

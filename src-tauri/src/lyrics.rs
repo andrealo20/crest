@@ -1,6 +1,7 @@
 //! Lyrics from the sources besides LRCLIB (which the webview asks itself): Kugou and NetEase Cloud Music. Both are
 //! unofficial APIs without an account; they are asked only when the user turns them on in Settings, with the cleaned
-//! title, artist and length, and only while a lyrics surface is on (the webview decides when to ask).
+//! title, artist and length (or, for NetEase, the known catalog ID), and only while a lyrics surface is on
+//! (the webview decides when to ask).
 //!
 //! Every answer becomes LRC text, so the webview parses all sources the same way: enhanced LRC (`<mm:ss.xx>` before each
 //! word) when the source has word timing, and the translation and romanisation as LRC with the same line stamps.
@@ -31,14 +32,18 @@ pub struct Found {
 }
 
 /// Lyrics of a song from `source` ("kugou" or "netease"); None when the source has none.
+/// An exact NetEase request asks only by ID; the webview can retry by title if that did not return usable lyrics.
 #[tauri::command]
-pub async fn lyrics_fetch(source: String, title: String, artist: String, duration: f64) -> Result<Option<Found>, String> {
+pub async fn lyrics_fetch(source: String, title: String, artist: String, duration: f64, song_id: Option<String>) -> Result<Option<Found>, String> {
     static CLIENT: Shared = Shared::new(|| reqwest::Client::builder().timeout(Duration::from_secs(8)).user_agent("Crest"));
     let client = CLIENT.get().map_err(|_| UNAVAILABLE)?;
     let keyword = format!("{} {}", artist.trim(), title.trim()).trim().to_string();
     match source.as_str() {
         "kugou" => kugou(&client, &keyword, &title, duration).await,
-        "netease" => netease(&client, &keyword, &title, duration).await,
+        "netease" => match song_id.as_deref().and_then(netease_id) {
+            Some(id) => netease_by_id(&client, id).await,
+            None => netease(&client, &keyword, &title, duration).await,
+        },
         _ => Err("unknown-source".into()),
     }
 }
@@ -181,15 +186,26 @@ fn krc_to_found(text: &str) -> Option<Found> {
     Some(Found { lrc: Some(lrc), instrumental: false, translation: part(1), roman: part(0) })
 }
 
-// NetEase Cloud Music: search, then the lyric endpoint (line timing, translation and romanisation as LRC).
+// NetEase Cloud Music: the lyric endpoint by catalog ID, with search when the caller does not know the ID.
 
 const NETEASE_REFERER: &str = "https://music.163.com/";
 /// NetEase's own text for a song without vocals.
 const NETEASE_INSTRUMENTAL: &str = "纯音乐，请欣赏";
 
+fn netease_id(id: &str) -> Option<u64> {
+    if id.starts_with('0') || !id.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    id.parse().ok()
+}
+
 async fn netease(client: &reqwest::Client, keyword: &str, title: &str, duration: f64) -> Result<Option<Found>, String> {
     let search = get_json(client, url("https://music.163.com/api/search/get", &[("type", "1"), ("limit", "10"), ("s", keyword)]), Some(NETEASE_REFERER)).await?;
     let Some(id) = netease_pick(&search, title, duration) else { return Ok(None) };
+    netease_by_id(client, id).await
+}
+
+async fn netease_by_id(client: &reqwest::Client, id: u64) -> Result<Option<Found>, String> {
     let id = id.to_string();
     let params = [("id", id.as_str()), ("lv", "-1"), ("tv", "-1"), ("rv", "-1")];
     let lyric = get_json(client, url("https://music.163.com/api/song/lyric", &params), Some(NETEASE_REFERER)).await?;
@@ -218,6 +234,14 @@ fn netease_found(lyric: &Value) -> Option<Found> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn netease_ids_are_positive_decimal_catalog_numbers() {
+        assert_eq!(super::netease_id("123456"), Some(123456));
+        for invalid in ["", "0", "012", "-1", "12&other=1", "18446744073709551616"] {
+            assert_eq!(super::netease_id(invalid), None);
+        }
+    }
+
     use super::*;
     use serde_json::json;
     use std::io::Write;

@@ -239,9 +239,12 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
   const [hover, setHover] = useState(false);
   const npRef = useRef(np);
   npRef.current = np;
+  const hasPosition = np.positionKnown !== false;
+  const canSeek = hasPosition && np.canSeek;
 
   const ratio = () => {
     const n = npRef.current;
+    if (n.positionKnown === false) return 0;
     return scrubRef.current ?? (n.duration > 0 ? livePosition(n) / n.duration : 0);
   };
   const progress = useMotionValue(ratio());
@@ -249,16 +252,17 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
   const width = useRef(0);
   const played = useRef<SVGPathElement>(null);
   const rest = useRef<SVGPathElement>(null);
-  const wave = useRef({ amp: np.isPlaying ? 1 : 0, phase: 0, drawn: "" });
+  const wave = useRef({ amp: hasPosition && np.isPlaying ? 1 : 0, phase: 0, drawn: "" });
   const reduced = useReducedMotion();
   // One frame of the bar and the wave; false once nothing moves any more, so a paused bar costs no frames.
   const step = (delta: number): boolean => {
     progress.set(ratio());
-    const busy = npRef.current.isPlaying || scrubRef.current !== null;
+    const playing = npRef.current.positionKnown !== false && npRef.current.isPlaying;
+    const busy = playing || scrubRef.current !== null;
     const w = width.current - 2 * WAVY.inset;
     if (!wavy || w <= 0 || !played.current || !rest.current) return busy;
     const s = wave.current;
-    const target = npRef.current.isPlaying ? 1 : 0;
+    const target = playing ? 1 : 0;
     const dt = Math.min(0.05, delta / 1000);
     // Reduced motion: a still wave, no travel and no glide to flat.
     if (reduced) s.amp = target;
@@ -303,24 +307,23 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
   // The times only move while playing.
   const [, tick] = useState(0);
   useEffect(() => {
-    if (!np.isPlaying) return;
+    if (!hasPosition || !np.isPlaying) return;
     const id = setInterval(() => tick((n) => n + 1), 1000);
     return () => clearInterval(id);
-  }, [np.isPlaying]);
+  }, [hasPosition, np.isPlaying]);
 
   const hasTrack = np.duration > 0;
-  // Held while scrubbing, and let go as the view closes mid-drag; a track that loses its duration then takes the bar away, which no
-  // pointer event says, so the scrub ends there.
+  // Held while scrubbing, and let go as the view closes mid-drag or the track loses its timeline.
   useEffect(() => {
     if (!dragging) return;
-    if (!hasTrack) {
+    if (!hasTrack || !hasPosition) {
       scrubRef.current = null;
       setScrub(null);
       return;
     }
     holdOpen(true);
     return () => holdOpen(false);
-  }, [dragging, hasTrack]);
+  }, [dragging, hasPosition, hasTrack]);
   useEffect(() => {
     const el = track.current;
     if (!wavy || !el) return;
@@ -337,7 +340,7 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
   if (!hasTrack) return <div className="mt-3.5 h-[14px]" />;
 
   const pos = scrub !== null ? scrub * np.duration : livePosition(np);
-  const active = scrub !== null || (hover && np.canSeek);
+  const active = scrub !== null || (hover && canSeek);
   // An hour or longer reads h:mm:ss (playback.ts): wider times, fixed per song so the bar never moves.
   const timeW = np.duration >= 3600 ? "w-14" : "w-9";
 
@@ -351,7 +354,7 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
   };
   const end = (commit: boolean) => {
     if (scrubRef.current === null) return;
-    if (commit) media.seek(scrubRef.current * np.duration);
+    if (commit && hasPosition) media.seek(scrubRef.current * np.duration);
     scrubRef.current = null;
     setScrub(null);
   };
@@ -360,16 +363,16 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
     // Time runs left to right on the bar in any language, as on every player.
     <div dir="ltr" className="mt-3.5 flex items-center gap-2.5">
       <span className={`tabular ${timeW} text-caption font-medium transition-colors duration-150 ${scrub !== null ? "text-label" : "text-label-3"}`}>
-        {playbackTime(pos, np.duration)}
+        {hasPosition ? playbackTime(pos, np.duration) : "–:––"}
       </span>
       {/* Hit area taller than the bar so it's easy to grab. */}
       <div
         ref={track}
-        className={`relative flex h-4 flex-1 items-center ${np.canSeek ? "touch-none" : ""}`}
+        className={`relative flex h-4 flex-1 items-center ${canSeek ? "touch-none" : ""}`}
         onPointerEnter={() => setHover(true)}
         onPointerLeave={() => setHover(false)}
         onPointerDown={(e) => {
-          if (!np.canSeek || e.button !== 0) return;
+          if (!canSeek || e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           move(e.clientX);
         }}
@@ -388,7 +391,7 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
               className={`transition-[stroke-width] duration-150 ease-out ${active ? "stroke-[5px]" : "stroke-[3.5px]"}`}
             >
               <path ref={rest} className="stroke-fill-2" />
-              <path ref={played} className={`transition-[stroke] duration-150 ${active ? "stroke-label" : "stroke-label-2"}`} />
+              <path ref={played} className={`transition-[stroke] duration-150 ${active ? "stroke-label" : "stroke-label-2"} ${hasPosition ? "" : "invisible"}`} />
             </g>
           </svg>
         ) : (
@@ -396,7 +399,7 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
             className={`relative w-full overflow-hidden rounded-full bg-fill-2 transition-[height] duration-150 ease-out ${active ? "h-[9px]" : "h-[5px]"}`}
           >
             <motion.div
-              className={`absolute inset-0 rounded-full transition-colors duration-150 ${active ? "bg-primary" : "bg-label-2 material:bg-primary"}`}
+              className={`absolute inset-0 rounded-full transition-colors duration-150 ${active ? "bg-primary" : "bg-label-2 material:bg-primary"} ${hasPosition ? "" : "invisible"}`}
               style={{ transform }}
             />
           </div>
@@ -405,12 +408,13 @@ function Progress({ np, wavy }: { np: NowPlaying; wavy: boolean }) {
       {/* What is left, or with a click the whole length, as players do (#192). */}
       <button
         type="button"
+        disabled={!hasPosition}
         onClick={() => updateSettings((cur) => ({ music: { ...cur.music, timeTotal: !cur.music.timeTotal } }))}
         aria-label={total ? t("Restzeit zeigen") : t("Gesamtdauer zeigen")}
         title={total ? t("Restzeit zeigen") : t("Gesamtdauer zeigen")}
         className={`tabular ${timeW} text-end text-caption font-medium transition-colors duration-150 hover:text-label ${scrub !== null ? "text-label" : "text-label-3"}`}
       >
-        {total ? playbackTime(np.duration, np.duration) : `-${playbackTime(np.duration - pos, np.duration)}`}
+        {total || !hasPosition ? playbackTime(np.duration, np.duration) : `-${playbackTime(np.duration - pos, np.duration)}`}
       </button>
     </div>
   );

@@ -34,6 +34,8 @@ use windows::Storage::Streams::{DataReader, InputStreamOptions};
 
 use crate::media_pick::{choose, shown_session, Candidate};
 
+mod netease_timeline;
+
 /// One media session, for the choice of player.
 #[derive(Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,6 +57,15 @@ pub struct NowPlaying {
     position: f64,
     /// Seconds; 0 = unknown (e.g. live streams).
     duration: f64,
+    /// The matched track has a duration but no trustworthy playback position.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position_known: Option<bool>,
+    /// The local log can report buffering even while Windows still reports playing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position_advances: Option<bool>,
+    /// A matched song ID for lyrics, never an ID from the last track.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    netease_song_id: Option<String>,
     /// Does the app allow seeking? (Spotify, YouTube: yes; some players: no)
     can_seek: bool,
     app_id: String,
@@ -66,6 +77,12 @@ pub struct NowPlaying {
     sources: Vec<Source>,
     /// Only in the event: the cover is the one of the previous event, so it is left out (see `lean`).
     artwork_same: bool,
+}
+
+impl NowPlaying {
+    fn position_advances(&self) -> bool {
+        self.position_known != Some(false) && self.position_advances.unwrap_or(self.is_playing)
+    }
 }
 
 /// Last emitted state and when it was emitted; the pinned app ID; lyrics on screen (see `media_lyrics`).
@@ -87,7 +104,7 @@ impl MediaState {
 #[tauri::command]
 pub fn media_get(state: State<'_, MediaState>) -> Option<NowPlaying> {
     let (mut np, at) = state.0.lock().unwrap().clone()?;
-    if np.is_playing {
+    if np.position_advances() {
         np.position += at.elapsed().map(|d| d.as_secs_f64()).unwrap_or(0.0);
         if np.duration > 0.0 {
             np.position = np.position.min(np.duration);
@@ -199,12 +216,19 @@ const SEEK_THRESHOLD: f64 = 1.5;
 /// How often the position is sent anyway while lyrics are on screen.
 const LYRICS_RESYNC: Duration = Duration::from_secs(5);
 
+fn needs_netease_timeline(app_id: &str, duration: f64) -> bool {
+    duration <= 0.0 && app_id.rsplit(['/', '\\']).next().is_some_and(|file| {
+        ["cloudmusic.exe", "NetEase.CloudMusic"].iter().any(|id| file.eq_ignore_ascii_case(id))
+    })
+}
+
 pub fn spawn(app: AppHandle) {
     thread::spawn(move || {
         let mut last: Option<NowPlaying> = None;
         let mut last_sent_at = SystemTime::now();
         let mut artwork = Artwork { key: String::new(), since: Instant::now(), data: None, source: None, tries: 0, changed_at: None };
         let mut watched: Option<Watched> = None;
+        let mut netease = netease_timeline::TimelineReader::default();
 
         loop {
             // Screen off or suspending (standby.rs): no calls into the media service until it is back.
@@ -226,7 +250,24 @@ pub fn spawn(app: AppHandle) {
             let (session, all, sources) = pick(&manager, shown, pinned.as_deref());
             watch(&mut watched, &manager, &all, sessions_changed);
             let playing = sources.iter().any(|s| s.is_playing);
-            let current = session.and_then(|session| read(&session, &mut artwork, media_changed).ok()).map(|np| NowPlaying { sources, ..np });
+            let current = session.and_then(|session| read(&session, &mut artwork, media_changed).ok()).map(|mut np| {
+                if needs_netease_timeline(&np.app_id, np.duration) {
+                    if let Some(timing) = netease.sample(&np.title, &np.artist, np.is_playing) {
+                        np.duration = timing.duration;
+                        if let Some(position) = timing.position {
+                            np.position = position;
+                        } else {
+                            np.position = 0.0;
+                            np.position_known = Some(false);
+                        }
+                        np.position_advances = Some(timing.advancing);
+                        np.netease_song_id = Some(timing.song_id);
+                        // This is an estimate from a read-only source, not a seekable timeline.
+                        np.can_seek = false;
+                    }
+                }
+                NowPlaying { sources, ..np }
+            });
             // Nothing found: is the manager still alive (e.g. after an Explorer restart)?
             if current.is_none() && manager.GetSessions().is_err() {
                 forget(&manager);
@@ -236,7 +277,7 @@ pub fn spawn(app: AppHandle) {
 
             // While lyrics show, the frontend's extrapolated position is refreshed now and then, so lines don't drift.
             let resync = app.state::<MediaState>().2.load(Ordering::Relaxed)
-                && current.as_ref().is_some_and(|np| np.is_playing)
+                && current.as_ref().is_some_and(NowPlaying::position_advances)
                 && last_sent_at.elapsed().is_ok_and(|d| d > LYRICS_RESYNC);
             if resync || changed(&last, &current, last_sent_at) {
                 last_sent_at = SystemTime::now();
@@ -532,7 +573,7 @@ fn read(session: &Session, artwork: &mut Artwork, media_changed: bool) -> window
         position = position.clamp(0.0, duration);
     }
 
-    Ok(NowPlaying { title, artist, artwork: artwork.data.clone(), is_playing, position, duration, can_seek, app_id, shuffle, repeat, sources: Vec::new(), artwork_same: false })
+    Ok(NowPlaying { title, artist, artwork: artwork.data.clone(), is_playing, position, duration, position_known: None, position_advances: None, netease_song_id: None, can_seek, app_id, shuffle, repeat, sources: Vec::new(), artwork_same: false })
 }
 
 /// The largest cover read: a stream that goes on past it gives none.
@@ -745,12 +786,13 @@ fn changed(last: &Option<NowPlaying>, current: &Option<NowPlaying>, last_sent_at
         (Some(a), Some(b)) => {
             if a.title != b.title || a.artist != b.artist || a.is_playing != b.is_playing
                 || a.artwork != b.artwork || a.duration != b.duration || a.app_id != b.app_id
+                || a.position_known != b.position_known || a.position_advances != b.position_advances || a.netease_song_id != b.netease_song_id
                 || a.can_seek != b.can_seek || a.shuffle != b.shuffle || a.repeat != b.repeat || a.sources != b.sources
             {
                 return true;
             }
             let elapsed = last_sent_at.elapsed().map(|d| d.as_secs_f64()).unwrap_or(0.0);
-            let expected = if a.is_playing { a.position + elapsed } else { a.position };
+            let expected = if a.position_advances() { a.position + elapsed } else { a.position };
             (expected - b.position).abs() > SEEK_THRESHOLD
         }
         _ => true,
@@ -776,6 +818,14 @@ fn now_filetime() -> i64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_netease_without_a_system_timeline_uses_the_local_fallback() {
+        assert!(super::needs_netease_timeline(r"C:\Apps\CloudMusic.exe", 0.0));
+        assert!(super::needs_netease_timeline("NetEase.CloudMusic", 0.0));
+        assert!(!super::needs_netease_timeline("cloudmusic.exe", 210.0));
+        assert!(!super::needs_netease_timeline("othercloudmusic.exe", 0.0));
+    }
+
     use super::*;
 
     fn playing(cover: Option<&str>) -> Option<NowPlaying> {
@@ -786,6 +836,9 @@ mod tests {
             is_playing: true,
             position: 1.0,
             duration: 100.0,
+            position_known: None,
+            position_advances: None,
+            netease_song_id: None,
             can_seek: true,
             app_id: "Spotify.exe".into(),
             shuffle: None,
