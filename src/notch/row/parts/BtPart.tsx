@@ -1,58 +1,15 @@
-// Device batteries as a part of the closed row and its column: the lowest battery of the connected Bluetooth devices. Also the notch's
-// one reader of the paired devices for the bar's widget (deviceSources.tsx), and the face of its `lowest` version.
+// The lowest reported battery in the closed island and the face of the taskbar's Bluetooth battery widget.
 
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { fade } from "../../../design/motion";
-import { btLow, btShown, type BtDevice } from "../../../features/taskbar/quickPages";
+import { btLow, type BtDevice } from "../../../features/taskbar/quickPages";
+import { lowestPeripheralBattery, type PeripheralDevice } from "../../../features/peripherals/model";
+import { usePeripherals } from "../../../features/peripherals/store";
 import { t } from "../../../i18n";
-import { createStore } from "../../../lib/store";
-import { taskbar } from "../../../platform/services";
 import { measureTabularInPage } from "../measure";
 import { btIcon } from "../status";
 import { STATUS_ICON } from "../statusIcons";
-
-/** How often the devices are read besides each connection the Bluetooth alerts hear: the battery changes slowly. */
-const BT_EVERY = 2 * 60_000;
-
-/** The last list read while someone wants it; null before the first answer. */
-const devices = createStore<BtDevice[] | null>(null);
-let users = 0;
-let stop: (() => void) | null = null;
-
-/** Reads now, every BT_EVERY and on each device the Bluetooth alerts hear (only while they are on); a failed read keeps the last list. */
-function start(): () => void {
-  let on = true;
-  const read = () => void taskbar.btDevices().then((d) => on && devices.set(d), () => {});
-  read();
-  const id = window.setInterval(read, BT_EVERY);
-  const off = taskbar.onBluetooth(read);
-  return () => {
-    on = false;
-    window.clearInterval(id);
-    off();
-    devices.set(null);
-  };
-}
-
-/**
- * The paired devices while `on`, null before the first read. One reader for the bar's widget and the closed row: the first user starts
- * the reads, the last one stops them, so two never read in parallel. Windows' store of paired devices only, never a radio search.
- */
-export function useBtBatteries(on: boolean): BtDevice[] | null {
-  useEffect(() => {
-    if (!on) return;
-    if (users++ === 0) stop = start();
-    return () => {
-      if (--users === 0) {
-        stop?.();
-        stop = null;
-      }
-    };
-  }, [on]);
-  const list = devices.use();
-  return on ? list : null;
-}
 
 /** What the label over the widget and a screen reader say: each device's name and battery. */
 export const btSpoken = (list: BtDevice[]) => list.map((d) => t("{n} · {p} %", { n: d.name, p: d.battery ?? 0 })).join(", ");
@@ -62,9 +19,12 @@ const ICON = 16, GAP = 4;
 export const btLowestWidth = () => ICON + GAP + measureTabularInPage("100%");
 
 /** The lowest device's icon and battery, red at 20 % or less; another device becoming the lowest fades over it in the same cell. */
-export function BtLowest({ device: d }: { device: BtDevice }) {
-  const Icon = STATUS_ICON[btIcon(d.categories)];
-  const p = d.battery ?? 0;
+export function BtLowest({ device: d }: { device: BtDevice & { transport?: PeripheralDevice["transport"] } }) {
+  const kind = btIcon(d.categories);
+  const wired = d.transport === "usb" || d.transport === "receiver";
+  const Icon = STATUS_ICON[kind === "bluetooth" && wired ? (d.categories.includes("Audio.Microphone") ? "microphone" : "plug") : kind];
+  const p = d.battery;
+  if (p === null) return null;
   return (
     <span className="grid shrink-0" style={{ width: btLowestWidth() }} role="img" aria-label={btSpoken([d])}>
       <AnimatePresence initial={false}>
@@ -89,6 +49,6 @@ export function BtLowest({ device: d }: { device: BtDevice }) {
 
 /** The lowest battery in the row or the column, its width and how it draws, while `on` (Windows only); null without a device that reports one. */
 export function useBtPart(on: boolean): { width: number; draw: () => ReactNode } | null {
-  const lowest = btShown(useBtBatteries(on) ?? [], "lowest")[0];
+  const lowest = lowestPeripheralBattery(usePeripherals(on, false) ?? []);
   return lowest ? { width: btLowestWidth(), draw: () => <BtLowest device={lowest} /> } : null;
 }

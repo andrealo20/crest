@@ -4,8 +4,8 @@ import { OVERVIEW_PARTS, OVERVIEW_PARTS_DEFAULT, TILES, WINDOWS_ONLY, normalizeO
 
 const only = (...on: (keyof OverviewParts)[]): OverviewParts => Object.fromEntries(OVERVIEW_PARTS.map((id) => [id, on.includes(id)])) as OverviewParts;
 
-test("every part but the Recycle Bin shows by default, at today's height", () => {
-  assert.ok(OVERVIEW_PARTS.every((id) => OVERVIEW_PARTS_DEFAULT[id] === (id !== "recycle")));
+test("the Recycle Bin and peripherals are opt-in and keep the default height", () => {
+  assert.ok(OVERVIEW_PARTS.every((id) => OVERVIEW_PARTS_DEFAULT[id] === (id !== "recycle" && id !== "peripherals")));
   assert.deepEqual(normalizeOverviewParts(undefined, false), OVERVIEW_PARTS_DEFAULT);
   assert.equal(overviewHeight(OVERVIEW_PARTS_DEFAULT, false), 252);
 });

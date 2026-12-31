@@ -123,7 +123,7 @@ export const BT_RINGS = 4;
 export const btLow = (percent: number) => percent <= BT_LOW;
 
 /** The devices a Device batteries version draws: connected ones that report a battery; `lowest` the lowest alone, `devices` up to four lowest, by name so two levels crossing never swap rings. */
-export function btShown(list: readonly BtDevice[], version: "lowest" | "devices"): BtDevice[] {
+export function btShown<T extends BtDevice>(list: readonly T[], version: "lowest" | "devices"): T[] {
   const charged = list.filter((d) => d.connected && d.battery !== null).sort((a, b) => a.battery! - b.battery! || a.name.localeCompare(b.name));
   return version === "lowest" ? charged.slice(0, 1) : charged.slice(0, BT_RINGS).sort((a, b) => a.name.localeCompare(b.name));
 }
