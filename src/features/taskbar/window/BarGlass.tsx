@@ -63,7 +63,7 @@ export const demoClearest = createStore<number | null>(null);
 export function useBarSurface(
   boxes: Box[],
   slid: boolean,
-): { look: BarLook; background: string; plain: string; ink: Record<string, string> | undefined; radius: number; panel: PanelSurface | undefined; glass: Props | null } {
+): { look: BarLook; dark: boolean; background: string; plain: string; ink: Record<string, string> | undefined; radius: number; panel: PanelSurface | undefined; glass: Props | null } {
   const { taskbar, themes, behavior } = settings.use();
   const { shape, surface, transparency, glass, height } = taskbar;
   const theme = activeTheme.use();
@@ -90,6 +90,7 @@ export function useBarSurface(
   const plain = `color-mix(in srgb, ${color} ${veil * 100}%, transparent)`;
   return {
     look,
+    dark,
     background: on && live ? "transparent" : plain,
     plain,
     ink,

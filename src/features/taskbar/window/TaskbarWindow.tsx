@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch, type DragEvent, type MouseEventHandler, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch, type DragEvent, type MouseEventHandler, type PointerEventHandler, type RefObject, type SetStateAction } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { DotsThree, SquaresFour } from "../../../ui/iconset";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -64,6 +64,7 @@ import { markThick } from "../itemLook";
 import { ItemDrop } from "./ItemDrop";
 import { runFaceKey } from "./MediaFaces";
 import { PinDrop, placeAt } from "./PinDrop";
+import { usePointerGlow, type BarPointer } from "./PointerGlow";
 import { pressDragged, startPress } from "./press";
 import { PreviewCard } from "./Preview";
 import { RecentMenu } from "./RecentMenu";
@@ -141,8 +142,8 @@ export function TaskbarWindow() {
   const [note, setNote] = useState<{ key: string; text: string } | null>(null);
   // The pointer's x over the bar, Infinity off it: the magnified icons follow it without React drawing anything.
   const pointer = useMotionValue(Infinity);
-  // Where the pointer last was over the bar, for the icons once a preview card stops holding them still.
-  const lastX = useRef(Infinity);
+  // A preview can hold the icons still. The glow follows the actual pointer even then.
+  const lastPointer = useMotionValue<BarPointer>(null);
   const [preview, setPreview] = useState<Card | null>(null);
   const card = useRef<Card | null>(null);
   // The apps' buttons by key, and the one timer of the card: the rest before it opens, or the wait before it closes.
@@ -154,11 +155,11 @@ export function TaskbarWindow() {
     (next: Card | null) => {
       window.clearTimeout(cardTimer.current);
       if (card.current && next?.key !== card.current.key) void taskbar.preview([]).catch(() => {});
-      if (!next && card.current) pointer.set(lastX.current);
+      if (!next && card.current) pointer.set(lastPointer.get()?.x ?? Infinity);
       card.current = next;
       setPreview(next);
     },
-    [pointer],
+    [pointer, lastPointer],
   );
   const [menu, setOpenMenu] = useState<OpenMenu | null>(null);
   // The panel above the bar shares the menus' place in the hit zone: opening one closes the other. Every menu closes the panel here,
@@ -206,11 +207,11 @@ export function TaskbarWindow() {
         // No pointerleave reaches a click-through window: a tray icon's app hears the leave here.
         trayLeave();
         barHover.set(null);
-        lastX.current = Infinity;
+        lastPointer.set(null);
         setCard(null);
         pointer.set(Infinity);
       }),
-    [pointer, setCard],
+    [pointer, lastPointer, setCard],
   );
   // The card closes when the bar hides, changes size or moves (a work area, a monitor rearranged): its thumbnails sit where its
   // boxes were. On unmount it takes them away, as a reload does at load (main.tsx).
@@ -332,7 +333,8 @@ export function TaskbarWindow() {
   }, [folderGone]);
   // Start, the apps, "…", Crest and Windows' buttons grow as a dock's icons, by the pitch of the apps in use; widgets and tray icons only lift.
   // Switched off in the settings, they lift as they do with reduced motion (#110).
-  const mag = reduced || !s.taskbar.magnify ? undefined : { pointer, unit: (narrow ? compactIcon(size) + COMPACT_PAD : size + 16) + between, rise: labelRise(size, height) };
+  const pitch = (appWidth ?? size + 16) + between;
+  const mag = reduced || !s.taskbar.magnify ? undefined : { pointer, unit: pitch, rise: labelRise(size, height) };
   // The tiles' boxes move without the bar resizing when a button comes or goes, or the icons change size (a tile is size + 16 wide).
   // An open menu or panel holds the bar up, and so does an app asking for attention.
   const layout = `${laid.map((b) => b.key)}|${JSON.stringify(zones)}|${size}|${trayVisible.map((i) => i.key)}|${fit.mode}:${fit.visible}:${fit.trayBack}:${fit.hide}|${glyphs}`;
@@ -361,6 +363,10 @@ export function TaskbarWindow() {
   const [faded, setFaded] = useState(false);
   // Slid off the screen, the bar runs no glass, as when it hides.
   const look = useBarSurface(boxes, down && (!fadeHide || faded));
+  const glow = usePointerGlow(lastPointer, s.taskbar.pointerGlow, boxes, { dark: look.dark, radius: look.radius, height, pitch, reduced });
+  useLayoutEffect(() => {
+    if (down || paused || dragging) lastPointer.set(null);
+  }, [down, paused, dragging, lastPointer]);
   const appDesign = design.use();
   // The shape slides out of its still box by its height and the gap at the edge, off the screen (useAutoHide).
   const slide = {
@@ -375,7 +381,7 @@ export function TaskbarWindow() {
   const take = tilePlaces();
   const tilesFor = (n: number) => {
     const glass = take(n);
-    return (i: number) => (tiles ? { background: glass(i) ? look.background : look.plain, radius: look.radius } : undefined);
+    return (i: number) => (tiles ? { background: glass(i) ? look.background : look.plain, radius: look.radius, glow } : undefined);
   };
   const tile = () => tilesFor(1)(0);
 
@@ -1035,6 +1041,15 @@ export function TaskbarWindow() {
   // In the middle of the 8 px under the cell's icon, as markAt is under the bar's.
   const cellMark = Math.round((8 - markThick(marks)) / 2);
 
+  const trackPointer: PointerEventHandler<HTMLDivElement> = (e) => {
+    if (itemDrag.get() || pinDrag.get()) return;
+    lastPointer.set(e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY });
+    if (!card.current) pointer.set(e.clientX);
+  };
+  const leaveBar = () => {
+    lastPointer.set(null);
+    if (!card.current) pointer.set(Infinity);
+  };
   const drop = <TrayDrop bar={bar} more={trayMore} size={trayIcon(size)} gap={between} />;
   return (
     <BarEdgeContext value={edge}>
@@ -1105,22 +1120,17 @@ export function TaskbarWindow() {
           className={shape === "capsule" ? "self-center" : undefined}
           style={{ margin: barMargin(edge, gap, shape === "capsule") }}
           // The bar only, never a menu or the panel above it.
-          // Not while dragging: no icon grows under the ghost.
-          // Nor while a preview card is open: the icons hold still round its button.
-          onPointerMove={(e) => {
-            lastX.current = e.clientX;
-            if (!itemDrag.get() && !pinDrag.get() && !card.current) pointer.set(e.clientX);
-          }}
-          onPointerLeave={() => {
-            lastX.current = Infinity;
-            if (!card.current) pointer.set(Infinity);
-          }}
+          onPointerEnter={trackPointer}
+          onPointerMove={trackPointer}
+          onPointerLeave={leaveBar}
+          onPointerCancel={leaveBar}
           onWheel={onWheel}
         >
           {/* Positioned, so it draws over the glass's canvas. The capsule puts the three zones in a row, as close as its buttons. */}
           {shape === "capsule" ? (
             <motion.div {...slide}>
               <Capsule style={{ height, borderRadius: look.radius, background: look.background }} gap={between}>
+                {glow}
                 {ZONES.map(([zone]) => zones[zone].map(place))}
               </Capsule>
             </motion.div>
@@ -1132,6 +1142,7 @@ export function TaskbarWindow() {
               className="relative grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] px-1 text-label"
               style={{ ...slide.style, height, borderRadius: look.radius, background: tiles ? undefined : look.background }}
             >
+              {!tiles && glow}
               {ZONES.map(([zone, justify]) => (
                 // A side zone holding the apps grows to them and moves the centre aside; the fit leaves the other side its room.
                 <div key={zone} data-zone={zone} className={`flex ${justify} ${zone !== "center" && zones[zone].includes("apps") ? "" : "min-w-0"}`} style={{ gap: between }}>

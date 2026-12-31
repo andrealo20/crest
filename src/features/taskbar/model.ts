@@ -84,6 +84,7 @@ export interface TaskbarSettings {
   glassLook: "crest" | "plus";
   /** Under Liquid Glass +, the open notch's tool bar takes it too (look.ts dockLook); off, it keeps the notch's glass, drop and lens (#195). */
   plusDock: boolean;
+  pointerGlow: "off" | "soft" | "standard" | "strong";
   clock: { date: boolean; seconds: boolean };
   /** The version of each widget that has more than one, by widget; the clock's date stays in `clock`, the only source for the notch and older copies. */
   variants: Partial<WidgetVariants>;
@@ -193,6 +194,7 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   glass: false,
   glassLook: "crest",
   plusDock: false,
+  pointerGlow: "off",
   clock: { date: true, seconds: false },
   variants: {},
   widgetsSeeded: true,
@@ -236,6 +238,7 @@ export const WIDGET_SIZE = [75, 125] as const;
 /** The transparency the settings offer, percent. */
 export const TRANSPARENCY = [0, 100] as const;
 const SHAPES: BarShape[] = ["docked", "floating", "capsule", "tiles"];
+const POINTER_GLOWS: TaskbarSettings["pointerGlow"][] = ["off", "soft", "standard", "strong"];
 
 /** The icon size drawn in a bar this tall: 6 px clear above and below. The saved size stays, so a taller bar gives it back. */
 export const fitIcon = (height: number, icon: number) => Math.min(icon, height - 12);
@@ -360,6 +363,7 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     glass: s.glass === true,
     glassLook: s.glassLook === "plus" ? "plus" : "crest",
     plusDock: s.plusDock === true,
+    pointerGlow: POINTER_GLOWS.find((level) => level === s.pointerGlow) ?? d.pointerGlow,
     clock: { date: clock.date !== false, seconds: clock.seconds === true },
     // A copy older than this rebuilds the settings field by field and drops `variants` at its first save (design 6D): accepted.
     variants: Object.fromEntries(

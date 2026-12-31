@@ -43,7 +43,7 @@ export function Item(props: {
   /** An app's progress (taskband.rs): a line in the mark's place. */
   progress?: Progress | null;
   /** The Tiles shape: the button draws its own tile, as tall as the bar, and carries data-tile (the bar measures the tiles by it). */
-  tile?: { background: string; radius: number };
+  tile?: { background: string; radius: number; glow?: ReactNode };
   /** An item that opens the panel above the bar: whether the panel shows what it opens. */
   expanded?: boolean;
   /** What the item is (`data-kind`): the bar measures each item other than the apps by it, as it fits the apps (useAppFit). */
@@ -115,6 +115,7 @@ export function Item(props: {
       className={`group relative flex shrink-0 items-center ${props.labelled ? "justify-start px-2" : "justify-center"} after:absolute after:inset-x-0 ${edge === "top" ? "after:bottom-full" : "after:top-full"} after:h-1`}
       style={{ width: props.width ?? props.size + 16, background: props.tile?.background, borderRadius: props.tile?.radius }}
     >
+      {props.tile?.glow}
       {material && props.mark && <motion.span aria-hidden data-front-pill className="absolute bg-secondary-container" style={shape} initial={false} animate={{ opacity: pill ? 1 : 0, transform: `scaleX(${pill ? 1 : 0.6})` }} transition={springs.snappy} />}
       {!inPill && layer}
       {props.magnify ? (
