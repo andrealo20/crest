@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "Кнопки миші керують музикою",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "На вільному місці: середня кнопка вмикає відтворення або паузу, бічні перемикають на попередній і наступний трек",
  "Akkustand in Prozent": "Відсоток заряду батареї",
+  "Peripheriestatus": "Стан периферійних пристроїв",
+  "Keine Peripheriegeräte erkannt": "Периферійних пристроїв не виявлено",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Поруч із батареєю в «Статусі» та в класичній версії віджета батареї",
  "Lautstärke: {n} %": "Гучність: {n} %",
  "{name} spielt keinen Ton ab": "{name} не відтворює звук",
@@ -2593,7 +2595,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Імпортуються лише назви, імена користувачів, паролі та коди 2FA. Нотатки, вебадреси та інші поля залишаються лише у файлі. Видаліть незашифрований файл, коли він більше не потрібен.",
  "Ausgeblendete Symbole von Windows anzeigen": "Показати приховані значки Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Показувати мікшер гучності в простої",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Показує мікшер гучності в інструменті «Музика», навіть коли нічого не відтворюється",
-  "Peripheriestatus": "Стан периферійних пристроїв",
-  "Keine Peripheriegeräte erkannt": "Периферійних пристроїв не виявлено"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Показує мікшер гучності в інструменті «Музика», навіть коли нічого не відтворюється"
 }

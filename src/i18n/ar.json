@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "أزرار الماوس تتحكم في الموسيقى",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "على مساحة فارغة: الزر الأوسط للتشغيل أو الإيقاف المؤقت، والزران الجانبيان للمقطع السابق والتالي",
  "Akkustand in Prozent": "نسبة البطارية",
+  "Peripheriestatus": "حالة الأجهزة الطرفية",
+  "Keine Peripheriegeräte erkannt": "لم يتم اكتشاف أجهزة طرفية",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "بجانب البطارية في الحالة وفي النسخة الكلاسيكية من أداة البطارية",
  "Lautstärke: {n} %": "مستوى الصوت: {n} %",
  "{name} spielt keinen Ton ab": "{name} لا يشغّل أي صوت",
@@ -2594,7 +2596,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "تُستورد فقط الأسماء وأسماء المستخدمين وكلمات المرور ورموز 2FA. تبقى الملاحظات وعناوين الويب والحقول الأخرى في الملف فقط. احذف الملف غير المشفّر عندما لا تعود بحاجة إليه.",
  "Ausgeblendete Symbole von Windows anzeigen": "إظهار رموز Windows المخفية",
  "Lautstärkemixer im Leerlauf anzeigen": "إظهار خالط مستوى الصوت عند عدم التشغيل",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "يعرض خالط مستوى الصوت في أداة الموسيقى حتى عندما لا يعمل أي شيء",
-  "Peripheriestatus": "حالة الأجهزة الطرفية",
-  "Keine Peripheriegeräte erkannt": "لم يتم اكتشاف أجهزة طرفية"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "يعرض خالط مستوى الصوت في أداة الموسيقى حتى عندما لا يعمل أي شيء"
 }

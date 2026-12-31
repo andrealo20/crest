@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "Los botones del ratón controlan la música",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "En un espacio vacío: el botón central reproduce o pausa, los laterales van a la pista anterior y a la siguiente",
  "Akkustand in Prozent": "Porcentaje de batería",
+  "Peripheriestatus": "Estado de los periféricos",
+  "Keine Peripheriegeräte erkannt": "No se detectaron periféricos",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Junto a la batería en Estado y en la versión Clásica del widget Batería",
  "Lautstärke: {n} %": "Volumen: {n} %",
  "{name} spielt keinen Ton ab": "{name} no reproduce sonido",
@@ -2594,7 +2596,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Solo se importan nombres, usuarios, contraseñas y códigos 2FA. Las notas, las direcciones web y los demás campos se quedan solo en el archivo. Elimina el archivo sin cifrar cuando ya no lo necesites.",
  "Ausgeblendete Symbole von Windows anzeigen": "Mostrar iconos ocultos de Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Mostrar mezclador cuando nada se reproduce",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Muestra el mezclador de volumen en la herramienta Música aunque no se reproduzca nada",
-  "Peripheriestatus": "Estado de los periféricos",
-  "Keine Peripheriegeräte erkannt": "No se detectaron periféricos"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Muestra el mezclador de volumen en la herramienta Música aunque no se reproduzca nada"
 }

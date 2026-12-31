@@ -2113,6 +2113,8 @@
 "Maustasten steuern die Musik": "滑鼠按鍵控制音樂",
 "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "在空白處：中鍵播放或暫停，側鍵切換上一首和下一首",
 "Akkustand in Prozent": "電池百分比",
+  "Peripheriestatus": "周邊裝置狀態",
+  "Keine Peripheriegeräte erkannt": "未偵測到周邊裝置",
 "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "顯示於「狀態」電池旁，以及電池小工具的「經典」樣式中",
 "Lautstärke: {n} %": "音量：{n}%",
 "{name} spielt keinen Ton ab": "{name} 未播放音訊",
@@ -2593,7 +2595,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "僅匯入名稱、使用者名稱、密碼與 2FA 驗證碼。筆記、網址與其他欄位只會留在檔案中。不再需要時請刪除未加密的檔案。",
  "Ausgeblendete Symbole von Windows anzeigen": "顯示 Windows 隱藏的圖示",
  "Lautstärkemixer im Leerlauf anzeigen": "閒置時顯示音量混音器",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "即使目前沒有播放任何內容，也在音樂工具中顯示音量混音器",
-  "Peripheriestatus": "周邊裝置狀態",
-  "Keine Peripheriegeräte erkannt": "未偵測到周邊裝置"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "即使目前沒有播放任何內容，也在音樂工具中顯示音量混音器"
 }

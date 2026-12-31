@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "माउस के बटन से संगीत नियंत्रित करें",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "खाली जगह पर: बीच का बटन चलाता या रोकता है, साइड के बटन पिछले और अगले ट्रैक पर जाते हैं",
  "Akkustand in Prozent": "बैटरी प्रतिशत",
+  "Peripheriestatus": "परिधीय उपकरणों की स्थिति",
+  "Keine Peripheriegeräte erkannt": "कोई परिधीय उपकरण नहीं मिला",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "स्थिति में और बैटरी विजेट के क्लासिक संस्करण में बैटरी के पास",
  "Lautstärke: {n} %": "आवाज़: {n} %",
  "{name} spielt keinen Ton ab": "{name} कोई आवाज़ नहीं चला रहा",
@@ -2594,7 +2596,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "केवल नाम, उपयोगकर्ता नाम, पासवर्ड और 2FA कोड आयात होते हैं। नोट्स, वेब पते और अन्य फ़ील्ड सिर्फ़ फ़ाइल में रहते हैं। ज़रूरत न रहने पर बिना एन्क्रिप्ट की गई फ़ाइल हटा दें।",
  "Ausgeblendete Symbole von Windows anzeigen": "Windows के छिपे हुए आइकन दिखाएँ",
  "Lautstärkemixer im Leerlauf anzeigen": "कुछ न चलने पर वॉल्यूम मिक्सर दिखाएं",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "कुछ भी न चलने पर भी संगीत टूल में वॉल्यूम मिक्सर दिखाता है",
-  "Peripheriestatus": "परिधीय उपकरणों की स्थिति",
-  "Keine Peripheriegeräte erkannt": "कोई परिधीय उपकरण नहीं मिला"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "कुछ भी न चलने पर भी संगीत टूल में वॉल्यूम मिक्सर दिखाता है"
 }
