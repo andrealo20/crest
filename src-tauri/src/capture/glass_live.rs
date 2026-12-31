@@ -24,6 +24,8 @@
 //!   the window's flag may change: nothing captured with the window in it can reach the page.
 //! - Hidden before Windows 11 24H2, on ARM64 PCs and in the Store build until someone tries it there.
 
+pub(crate) mod desktop;
+
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
@@ -198,6 +200,7 @@ pub(crate) fn forget(app: &AppHandle, label: &str) {
 /// The screen went off or to sleep, the session was locked or went to a remote client (sysevents.rs): every copy stops and
 /// each page hears why.
 pub(crate) fn halt(app: &AppHandle, why: &'static str) {
+    desktop::halt();
     halt_if(app, None, why);
 }
 
@@ -801,6 +804,21 @@ impl Frames {
 /// frame being handled (RO_E_CLOSED) is not.
 fn device_lost(error: HRESULT, removed: bool) -> bool {
     error == DXGI_ERROR_DEVICE_REMOVED || error == DXGI_ERROR_DEVICE_RESET || removed
+}
+
+fn read_zone(gpu: &Gpu, texture: &ID3D11Texture2D, staging: &ID3D11Texture2D, z: Rect, last: &mut Arc<Vec<u8>>) -> windows::core::Result<bool> {
+    let area = D3D11_BOX { left: z.x as u32, top: z.y as u32, front: 0, right: z.right() as u32, bottom: z.bottom() as u32, back: 1 };
+    let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
+    let context = &gpu.context;
+    unsafe {
+        context.CopySubresourceRegion(staging, 0, 0, 0, 0, texture, 0, Some(&area));
+        context.Map(staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))?;
+        let (row, pitch) = (z.w as usize * 4, mapped.RowPitch as usize);
+        let rows = std::slice::from_raw_parts(mapped.pData as *const u8, pitch * (z.h as usize - 1) + row);
+        let changed = refresh(last, rows, pitch, row);
+        context.Unmap(staging, 0);
+        Ok(changed)
+    }
 }
 
 /// What a frame's dirty regions cover of the zone, all px in the monitor; empty when they do not reach it.

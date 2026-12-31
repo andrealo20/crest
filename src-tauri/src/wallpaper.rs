@@ -100,7 +100,7 @@ fn is_picture(path: &Path) -> bool {
 }
 
 /// A file only in the cloud (OneDrive): reading it would download it, and Explorer could not show it as a wallpaper.
-fn cloud_only(meta: &std::fs::Metadata) -> bool {
+pub(crate) fn cloud_only(meta: &std::fs::Metadata) -> bool {
     #[cfg(windows)]
     {
         use std::os::windows::fs::MetadataExt;
@@ -339,10 +339,14 @@ pub async fn wallpaper_pack_remove(app: AppHandle) -> Result<(), String> {
     }
 }
 
+#[cfg(windows)]
+pub(crate) use platform::backdrop_sources;
+
 /// IDesktopWallpaper, the way Windows' own Settings set the wallpaper: per screen, with its fade. COM on a thread of its own.
 #[cfg(windows)]
 mod platform {
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
+    use windows::Win32::Foundation::RECT;
 
     use tauri::AppHandle;
     use windows::core::{HSTRING, PCWSTR, PWSTR};
@@ -383,23 +387,59 @@ mod platform {
         read()
     }
 
+    fn monitor_pictures(w: &IDesktopWallpaper) -> windows::core::Result<Vec<(String, RECT, String)>> {
+        let mut screens = Vec::new();
+        // SAFETY: plain calls on a live object; each id is a valid string for the next calls.
+        unsafe {
+            for i in 0..w.GetMonitorDevicePathCount()? {
+                let id = take(w.GetMonitorDevicePathAt(i)?);
+                let key = HSTRING::from(&id);
+                // A monitor Windows remembers but is not attached has no rectangle.
+                let Ok(rect) = w.GetMonitorRECT(&key) else { continue };
+                let path = w.GetWallpaper(&key).map(take).unwrap_or_default();
+                screens.push((id, rect, path));
+            }
+        }
+        Ok(screens)
+    }
+
     /// The attached screens left to right; the main one is the one at 0,0.
     pub(super) fn read() -> Result<Vec<Screen>, String> {
         with(|w| {
-            let mut out = Vec::new();
-            // SAFETY: plain calls on a live object; each id is a valid string for the next calls.
-            unsafe {
-                for i in 0..w.GetMonitorDevicePathCount()? {
-                    let id = take(w.GetMonitorDevicePathAt(i)?);
-                    let key = HSTRING::from(&id);
-                    // A monitor Windows remembers but is not attached has no rectangle.
-                    let Ok(r) = w.GetMonitorRECT(&key) else { continue };
-                    let path = w.GetWallpaper(&key).map(take).unwrap_or_default();
-                    out.push((r.left, Screen { id, primary: r.left == 0 && r.top == 0, path, crest: None }));
-                }
-            }
-            out.sort_by_key(|(left, _)| *left);
-            Ok(out.into_iter().map(|(_, s)| s).collect())
+            let mut monitors = monitor_pictures(w)?;
+            monitors.sort_by_key(|(_, rect, _)| rect.left);
+            Ok(monitors
+                .into_iter()
+                .map(|(id, rect, path)| Screen { id, primary: rect.left == 0 && rect.top == 0, path, crest: None })
+                .collect())
+        })
+    }
+
+    pub(crate) struct BackdropSources {
+        pub(crate) monitors: Vec<(RECT, PathBuf)>,
+        pub(crate) placement: DESKTOP_WALLPAPER_POSITION,
+        pub(crate) colour: [u8; 3],
+    }
+
+    /// Read Windows' actual wallpaper placement, also when the picture was selected outside Crest.
+    pub(crate) fn backdrop_sources() -> Result<BackdropSources, String> {
+        with(|w| {
+            let monitors = monitor_pictures(w)?;
+            // SAFETY: plain getters on the live STA object.
+            let (placement, colour) = unsafe { (w.GetPosition()?, w.GetBackgroundColor()?.0) };
+            let spanning = if placement == DWPOS_SPAN {
+                monitors.iter().find_map(|(_, _, path)| (!path.is_empty()).then_some(path.as_str()))
+            } else {
+                None
+            };
+            Ok(BackdropSources {
+                placement,
+                colour: [colour as u8, (colour >> 8) as u8, (colour >> 16) as u8],
+                monitors: monitors
+                    .iter()
+                    .map(|(_, rect, path)| (*rect, PathBuf::from(spanning.unwrap_or(path))))
+                    .collect(),
+            })
         })
     }
 

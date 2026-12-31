@@ -88,6 +88,10 @@ import { ScreenTimeSettings } from "../screentime/ScreenTimeSettings";
 import { BreaksSettings } from "../breaks/BreaksSettings";
 import { TerminalSettings } from "../terminal/TerminalSettings";
 import { MusicSettings } from "../now-playing/MusicSettings";
+import {
+  DesktopAppearance, DesktopGeneral, DesktopLayout, DesktopWidgetsSettings,
+  desktopLink, desktopShown, selectedDesktopWidget,
+} from "../desktop-widgets/Settings";
 import { setMusic } from "../now-playing/music";
 import { AntigravityConnection, UsageSettings } from "../usage/UsageSettings";
 import { SystemSettings } from "../system/SystemSettings";
@@ -150,6 +154,7 @@ export type PageId =
   | "taskbar-widgets"
   | "taskbar-apps"
   | "taskbar-look"
+  | "desktop-widgets" | "desktop-look" | "desktop-layout" | "desktop-general"
   | "pomelo"
   // The pages of Pomelo's settings schema, by their id.
   | `pomelo-${string}`;
@@ -175,11 +180,15 @@ const allPages: NavPage[] = [
   { id: "taskbar-widgets", label: "Widgets", icon: SquaresFour, hue: "teal" },
   { id: "taskbar-apps", label: "Apps und Fenster", icon: AppWindow, hue: "indigo" },
   { id: "taskbar-look", label: "Aussehen", icon: PaintBrush, hue: "pink" },
+  { id: "desktop-widgets", label: "Widget-Galerie", icon: SquaresFour, hue: "blue" },
+  { id: "desktop-look", label: "Aussehen", icon: PaintBrush, hue: "pink" },
+  { id: "desktop-layout", label: "Layout", icon: Columns, hue: "indigo" },
+  { id: "desktop-general", label: "Allgemein", icon: SlidersHorizontal, hue: "slate" },
 ];
 
 /** The settings window's switch shows one scope's pages: the notch's, with those of the whole app, the taskbar's, or Pomelo's. */
-type Scope = "notch" | "taskbar" | "pomelo";
-const scopeOf = (page: PageId): Scope => (page.startsWith("taskbar") ? "taskbar" : page.startsWith("pomelo") ? "pomelo" : "notch");
+type Scope = "desktop" | "notch" | "taskbar" | "pomelo";
+const scopeOf = (page: PageId): Scope => (page.startsWith("desktop-") ? "desktop" : page.startsWith("taskbar") ? "taskbar" : page.startsWith("pomelo") ? "pomelo" : "notch");
 
 const POMELO_MAIN: NavPage = { id: "pomelo", label: "Pomelo", icon: Leaf, hue: "lime" };
 /** The schema's page icons, generic names, as Crest's icon and a hue of its own, as Crest's pages have; any other is a gear. */
@@ -231,7 +240,7 @@ function PageDot({ shown, className }: { shown: boolean; className: string }) {
 export function ScopeSwitch({ scopes }: { scopes: Scope[] }) {
   const { scope } = savedPage.use();
   const news = Object.keys(useSettingsNews()).map((page) => scopeOf(page as PageId));
-  const label: Record<Scope, string> = { notch: t("Notch"), taskbar: t("Taskleiste"), pomelo: t("Pomelo") };
+  const label: Record<Scope, string> = { notch: t("Notch"), taskbar: t("Taskleiste"), desktop: t("Desktop"), pomelo: t("Pomelo") };
   return (
     <Segmented
       id="settings-scope"
@@ -254,7 +263,8 @@ export function ScopeSwitch({ scopes }: { scopes: Scope[] }) {
 
 /** The scopes this window offers. */
 export function useScopes(): Scope[] {
-  return scopeOptions(useTaskbarShown(), pomeloOffered, savedPage.use().scope === "pomelo");
+  const scopes = scopeOptions(useTaskbarShown(), pomeloOffered, savedPage.use().scope === "pomelo");
+  return desktopShown ? [...scopes, "desktop"] : scopes;
 }
 
 /** Deep links from other tools (`navigate("settings", "<section>")`) → page holding that section. Every page's own id opens it too, at its top. */
@@ -264,6 +274,10 @@ const sectionPage: Record<string, PageId> = {
   updates: "general",
   display: "display",
   presentation: "display",
+  "desktop-widgets": "desktop-widgets",
+  "desktop-look": "desktop-look",
+  "desktop-layout": "desktop-layout",
+  "desktop-general": "desktop-general",
   window: "window",
   timer: "timer",
   alarm: "timer",
@@ -309,7 +323,7 @@ const pageOfSection = (section: string): PageId | undefined => sectionPage[secti
  * The open scope and the last page of each, which the settings window's switch reads and sets. They survive closing/opening the
  * notch (the component is rebuilt).
  */
-export const savedPage = createStore<{ scope: Scope } & Record<Scope, PageId>>({ scope: "notch", notch: "general", taskbar: "taskbar", pomelo: "pomelo" });
+export const savedPage = createStore<{ scope: Scope } & Record<Scope, PageId>>({ scope: "notch", notch: "general", taskbar: "taskbar", desktop: "desktop-widgets", pomelo: "pomelo" });
 /** For a settings window that closes: its next page was opened by no link (`linkedPage`). */
 export const forgetLinkedPage = () => void (linkedPage = null);
 
@@ -322,8 +336,11 @@ function openPage(page: PageId) {
 // A section asked for opens its page as it comes, so a view built after it shows that page from its first frame (the settings
 // window gets its first section while it loads). The view scrolls to the section.
 const followSection = () => {
-  const page = pageOfSection(nav.get().section ?? "");
+  const section = nav.get().section ?? "";
+  const widget = desktopLink(section);
+  const page = widget ? "desktop-widgets" : pageOfSection(section);
   if (!page) return;
+  if (page === "desktop-widgets") selectedDesktopWidget.set(widget);
   linkedPage = page;
   openPage(page);
 };
@@ -380,7 +397,7 @@ export function SettingsView({ chrome }: { chrome?: Chrome }) {
   const pomeloPages = usePomeloPages();
   // Plugin pages are served over http://crestplugin.localhost, which only works on Windows, and live notices have no Mac
   // version (the tool is in WINDOWS_ONLY, src/notch/tabs.ts). The Taskbar's pages show only where the bar can run.
-  const pages = [...allPages.filter((p) => (scopeOf(p.id) === "taskbar" ? taskbarShown : !(noWinApis && (p.id === "plugins" || p.id === "resources")) && !(isMac && p.id === "notices"))), ...pomeloPages];
+  const pages = [...allPages.filter((p) => (scopeOf(p.id) === "desktop" ? desktopShown : scopeOf(p.id) === "taskbar" ? taskbarShown : !(noWinApis && (p.id === "plugins" || p.id === "resources")) && !(isMac && p.id === "notices"))), ...pomeloPages];
   // A page the list does not show (the Taskbar's, once they hide; a schema page not loaded yet) falls back to its scope's first, then General.
   const page = pages.some((p) => p.id === saved[saved.scope]) ? saved[saved.scope] : (pages.find((p) => scopeOf(p.id) === saved.scope)?.id ?? "general");
   const info = pages.find((p) => p.id === page) ?? allPages[0];
@@ -487,6 +504,7 @@ export function SettingsView({ chrome }: { chrome?: Chrome }) {
   const show = (p: PageId) => {
     setQuery("");
     setSearchOpen(false);
+    if (p === "desktop-widgets") selectedDesktopWidget.set(null);
     linkedPage = null;
     openPage(p);
   };
@@ -787,7 +805,7 @@ function SearchResults({ hits, pages, onOpen }: { hits: Hit[]; pages: NavPage[];
         const name = found ? pageName(found) : "";
         // The Taskbar's General and the Notch's would read alike.
         const scope = scopeOf(h.page);
-        const scopeName = scope === "taskbar" ? t("Taskleiste") : scope === "pomelo" && h.page !== "pomelo" ? t("Pomelo") : "";
+        const scopeName = scope === "desktop" ? t("Desktop") : scope === "taskbar" ? t("Taskleiste") : scope === "pomelo" && h.page !== "pomelo" ? t("Pomelo") : "";
         return (
           <button
             key={`${h.page}|${h.groupId}|${h.label}`}
@@ -865,7 +883,7 @@ const SearchIndex = memo(function SearchIndex({ ids, lang, onRows }: { ids: stri
         <LayoutGroup id="settings-search">
           {pageIds.slice(0, built).map((id) => (
             <div key={id} data-page={id}>
-              <PageContent page={id} lang={lang} />
+              <PageContent page={id} lang={lang} indexing />
             </div>
           ))}
         </LayoutGroup>
@@ -875,7 +893,7 @@ const SearchIndex = memo(function SearchIndex({ ids, lang, onRows }: { ids: stri
 });
 
 /** One settings page's groups; also rendered hidden for the search index. A memo: `lang`, from the roots, brings a new language in. */
-const PageContent = memo(function PageContent({ page }: { page: PageId; lang: string }) {
+const PageContent = memo(function PageContent({ page, indexing = false }: { page: PageId; lang: string; indexing?: boolean }) {
   return (
     <>
       {page === "general" && (
@@ -949,6 +967,10 @@ const PageContent = memo(function PageContent({ page }: { page: PageId; lang: st
       {page === "taskbar-widgets" && <WidgetsPage />}
       {page === "taskbar-apps" && <TaskbarApps />}
       {page === "taskbar-look" && <TaskbarLook />}
+      {page === "desktop-widgets" && <DesktopWidgetsSettings indexing={indexing} />}
+      {page === "desktop-look" && <DesktopAppearance />}
+      {page === "desktop-layout" && <DesktopLayout indexing={indexing} />}
+      {page === "desktop-general" && <DesktopGeneral />}
       {page === "pomelo" && <PomeloMain />}
       {page.startsWith("pomelo-") && <PomeloSchemaPage id={page.slice("pomelo-".length)} />}
     </>

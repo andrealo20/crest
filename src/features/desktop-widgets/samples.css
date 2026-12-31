@@ -1,0 +1,51 @@
+@import "./surface.css";
+
+/* The gallery uses the same unscaled card layout as the desktop. Only the
+   outer surface and illustrative data are supplied by the settings window. */
+.dw-preview {
+  background:
+    radial-gradient(ellipse at 12% 0%, color-mix(in srgb, var(--color-primary) 13%, transparent), transparent 85%),
+    var(--color-fill-1);
+}
+.dw-preview-card {
+  --dw-accent: var(--color-link);
+  color: var(--color-label);
+  background: linear-gradient(140deg, #ffffff0f, transparent 65%), var(--color-fill-2);
+}
+.dw-album {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 14px;
+  background: radial-gradient(ellipse at 65% 80%, #279cca30, transparent 76%);
+}
+.dw-album .desktop-card__heading svg { color: var(--color-link); }
+.dw-album-stack {
+  flex: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.dw-album-stack img {
+  position: absolute;
+  width: 47%;
+  height: 71%;
+  border: 2.5px solid #ffffffc9;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px #0003;
+  object-fit: cover;
+  transition: transform .26s cubic-bezier(.22,.85,.22,1);
+}
+.dw-album-stack img:first-child { transform: translate(-30%, -4%) rotate(-11deg); }
+.dw-album-stack img:nth-child(2) { transform: translate(30%, -4%) rotate(11deg); }
+.dw-album-stack img:last-child { transform: translateY(3%); }
+[data-size="l"] .dw-album { padding: 20px; }
+[data-size="l"] .dw-album-stack img { width: 55%; height: 66%; border-radius: 18px; }
+[data-size="l"] .dw-album .desktop-card__heading { font-size: 20px; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  :is([data-row]:hover, [data-row]:focus-within, .dw-preview:hover) .dw-album-stack {
+    img:first-child { transform: translate(-37%, -6%) rotate(-15deg); }
+    img:nth-child(2) { transform: translate(37%, -6%) rotate(15deg); }
+    img:last-child { transform: translateY(5%) scale(1.04); }
+  }
+}

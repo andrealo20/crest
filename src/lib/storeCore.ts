@@ -17,6 +17,13 @@ export interface Store<T> {
   use<S>(select: (state: T) => S): S;
 }
 
+export interface LocalStore<T> extends Store<T> {
+  /** Unlike set(), publish the change only if it is durable. Used before discarding an editor draft. */
+  save(next: T): boolean;
+  /** A normal set() kept an edit in memory because storage was full or unavailable. */
+  pendingWrite(): boolean;
+}
+
 /** Keeps a saved value that cannot be used under `<key>.bad`, so a reset does not erase the only copy. */
 export function setAside(storage: Pick<Storage, "setItem">, key: string, raw: string | null) {
   try {
@@ -50,18 +57,20 @@ export interface Persist {
   key: string;
   storage: Pick<Storage, "getItem" | "setItem">;
   target?: Pick<Window, "addEventListener" | "removeEventListener">;
+  readOnly?: boolean;
 }
 
 /**
  * Minimal global store. With `persist` the state is mirrored to `storage` under `key`, and a write from another window of the app to
  * the same key is adopted, so every Crest window shows one value.
  */
-export function makeStore<T>(initial: T, persist: Persist | null): Store<T> {
+export function makeStore<T>(initial: T, persist: Persist | null): LocalStore<T> {
   let state = initial;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((l) => l());
   /** The JSON of the state as last written or read: a write or an event that changes nothing stops before storage and listeners. */
   let lastRaw: string | null = null;
+  let pending = false;
   if (persist) {
     const { key, storage, target } = persist;
     let raw: string | null = null;
@@ -73,7 +82,7 @@ export function makeStore<T>(initial: T, persist: Persist | null): Store<T> {
       }
     } catch {
       // Broken entry → continue with the default.
-      setAside(storage, key, raw);
+      if (!persist.readOnly) setAside(storage, key, raw);
     }
     // The value is read when the event comes, so a burst of writes lands on the latest. It is never written back: the writing
     // window already saved it, and writing it again here would bounce it between the windows.
@@ -85,7 +94,8 @@ export function makeStore<T>(initial: T, persist: Persist | null): Store<T> {
         // Parts the other window left alone keep their reference, so a component selecting one of them is not drawn again.
         const next = share(state, JSON.parse(now) as T);
         lastRaw = now;
-        if (next === state) return;
+        if (next === state && !pending) return;
+        pending = false;
         state = next;
         notify();
       } catch {
@@ -93,24 +103,33 @@ export function makeStore<T>(initial: T, persist: Persist | null): Store<T> {
       }
     });
   }
-  const store: Store<T> = {
+  function commit(next: T, requireStorage: boolean) {
+    if (requireStorage && (!persist || persist.readOnly)) return false;
+    if (next === state && !pending) return true;
+    let failed = false;
+    if (persist && !persist.readOnly) {
+      try {
+        const raw = JSON.stringify(next);
+        if (raw === lastRaw && !pending) return true;
+        if (raw !== lastRaw) persist.storage.setItem(persist.key, raw);
+        lastRaw = raw;
+      } catch {
+        if (requireStorage) return false;
+        failed = true;
+      }
+    }
+    pending = failed;
+    state = next;
+    notify();
+    return !failed;
+  }
+  const store: LocalStore<T> = {
     get: () => state,
+    pendingWrite: () => pending,
+    save: (next) => commit(next, true),
     set(update) {
       const next = typeof update === "function" ? (update as (prev: T) => T)(state) : update;
-      if (next === state) return;
-      if (persist) {
-        try {
-          const raw = JSON.stringify(next);
-          // The same content in a new object (a slider step that rounds to the value it has): nothing to save or draw.
-          if (raw === lastRaw) return;
-          lastRaw = raw;
-          persist.storage.setItem(persist.key, raw);
-        } catch {
-          // Quota full: the state lives on in memory, so typing and the app keep working; it is just not saved.
-        }
-      }
-      state = next;
-      notify();
+      commit(next, false);
     },
     subscribe(listener) {
       listeners.add(listener);
