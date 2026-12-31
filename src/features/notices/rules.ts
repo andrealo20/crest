@@ -13,6 +13,7 @@ export interface NoticeSettings {
   enabled: boolean;
   /** Sources: Windows toast notifications and crest-notify. */
   windows: boolean;
+  chatBubbles: boolean;
   cli: boolean;
   /** Windows' own banners off for the apps seen, so a notice pops up only in the notch. */
   hideBanners: boolean;
@@ -35,6 +36,7 @@ export interface NoticeSettings {
 export const NOTICE_DEFAULTS: NoticeSettings = {
   enabled: false,
   windows: true,
+  chatBubbles: false,
   cli: true,
   hideBanners: false,
   copyCodes: true,
@@ -78,6 +80,7 @@ export function normalizeNotices(saved: unknown): NoticeSettings {
   return {
     enabled: bool(s.enabled, d.enabled),
     windows: bool(s.windows, d.windows),
+    chatBubbles: bool(s.chatBubbles, d.chatBubbles),
     cli: bool(s.cli, d.cli),
     hideBanners: bool(s.hideBanners, d.hideBanners),
     copyCodes: bool(s.copyCodes, d.copyCodes),

@@ -67,6 +67,11 @@ export function NoticeSwitches() {
           </div>
         </Row>
       )}
+      {n.enabled && !isLinux && (
+        <Row icon="notifications_active" label={t("Kleine Blasen für WeChat und QQ")} hint={t("Zeigt das App-Symbol, wenn das Fenster blinkt")}>
+          <Switch label={t("Kleine Blasen für WeChat und QQ")} checked={n.chatBubbles} onChange={(chatBubbles) => patch(() => ({ chatBubbles }))} />
+        </Row>
+      )}
       {/* The Store build cannot change Windows' settings (banners.rs). */}
       {n.enabled && n.windows && !store && !isLinux && (
         <Row icon="notifications_off" label={t("Windows-Banner ausblenden")} hint={t("Mitteilungen erscheinen nur in Crest und bleiben in der Mitteilungszentrale von Windows")}>
