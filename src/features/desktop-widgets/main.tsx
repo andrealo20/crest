@@ -10,13 +10,14 @@ import { settings } from "../../settings/store";
 import { viewMetrics } from "../../notch/viewZoom";
 import { plusPanelRim } from "../taskbar/glassPlus";
 import { activeTheme, startThemes } from "../themes/store";
-import { alignment, followDesktopWidget, visibility } from "./bridge";
+import { alignment, followDesktopWidget, requestDesktopWidgetAction, visibility } from "./bridge";
 import { DesktopWidgetGlass } from "./DesktopWidgetGlass";
 import { desktopPrefs, kindOf, useWidgetOptions, widgetIdOf } from "./store";
 import { WidgetControls } from "./WidgetControls";
 import { WidgetResize } from "./WidgetResize";
 import "./window.css";
 
+const DesktopSshWidget = lazy(() => import("./ssh").then((m) => ({ default: m.DesktopSshWidget })));
 const DesktopWidgetCard = lazy(() => import("./cards").then((m) => ({ default: m.DesktopWidgetCard })));
 
 function WidgetWindow({ id }: { id: string }) {
@@ -73,7 +74,9 @@ function WidgetWindow({ id }: { id: string }) {
             sleeping={state.sleeping} battery={state.battery} dragging={align.dragging} />
           <div className="dw-content" ref={content}>
             <Suspense fallback={null}>
-              <DesktopWidgetCard id={kind} instance={id} paused={paused} />
+              {kind === "ssh"
+                  ? <DesktopSshWidget instance={id} paused={paused} openSettings={() => void requestDesktopWidgetAction({ kind: "settings" }).catch(console.error)} />
+                  : <DesktopWidgetCard id={kind} instance={id} paused={paused} />}
             </Suspense>
           </div>
           {!locked && !align.dragging && <WidgetResize kind={kind} size={size} />}
@@ -87,7 +90,7 @@ function WidgetWindow({ id }: { id: string }) {
 const id = isNative ? widgetIdOf(getCurrentWindow().label) : undefined;
 if (id) {
   startThemes();
-  followDesktopWidget();
+  followDesktopWidget(id);
   window.addEventListener("contextmenu", (e) => {
     if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
   });

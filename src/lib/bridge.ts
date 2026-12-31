@@ -29,7 +29,7 @@ const ACTION = "bridge://action";
 export interface ShareOptions {
   to?: string;
   hello?: string;
-  when?: Shared;
+  when?: Pick<Shared, "get" | "subscribe">;
 }
 
 /**

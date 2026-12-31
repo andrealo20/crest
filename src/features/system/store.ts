@@ -1,3 +1,4 @@
+import { desktopMetrics, desktopWidgets, sleepingWidgets, widgetOptions } from "../desktop-widgets/store";
 import { useEffect } from "react";
 import { createStore } from "../../lib/store";
 import { liveSession } from "../../notch/glass/live";
@@ -122,7 +123,9 @@ const byCpu = SteadyRanking.cpu(), byMem = SteadyRanking.memory();
 /** What the closed row, or the bar's readings, network line and Top apps widgets, read besides CPU, RAM and GPU. */
 function rowWant(): SystemWant {
   const s = settings.get();
-  return systemWant(s.closed.parts.readings && rowVisible.get(), s.closed.readings, barParts.get(), variantOf(s.taskbar.variants, "readings"));
+  const want = systemWant(s.closed.parts.readings && rowVisible.get(), s.closed.readings, barParts.get(), variantOf(s.taskbar.variants, "readings"));
+  const metrics = desktopMetrics();
+  return { ...want, net: want.net || metrics.has("network"), battery: want.battery || metrics.has("battery") };
 }
 
 // An expensive probe may outlive the interval or a change of view. Coalesce
@@ -243,7 +246,7 @@ function wantedBesidesTemps(): boolean {
   // automatic gaming mode should not keep the probe alive between games.
   const history = s.tools.some((x) => x.id === "system" && x.enabled);
   const row = rowVisible.get() && (s.closed.parts.readings || s.closed.pet.id !== null || gamingNow());
-  return history || row || barParts.get().includes("readings") || barParts.get().includes("processes");
+  return [...desktopMetrics()].some((m) => m !== "disk") || history || row || barParts.get().includes("readings") || barParts.get().includes("processes");
 }
 
 // system_stats has no Mac backend.
@@ -264,8 +267,9 @@ function rhythm(): [ms: number, full: boolean, gpu: boolean] {
   const gaming = gamingNow();
   const inRow = rowVisible.get() && (s.closed.parts.readings || gaming), onBar = barParts.get().includes("readings");
   // Gaming puts the GPU in the row even with the readings part off.
-  const gpu = (rowVisible.get() && shownLoads(s.closed, gaming).includes("gpu")) || (onBar && s.closed.readings.gpu);
+  const gpu = desktopMetrics().has("gpu") || (rowVisible.get() && shownLoads(s.closed, gaming).includes("gpu")) || (onBar && s.closed.readings.gpu);
   const row = s.system.rowInterval;
+  if (desktopMetrics().size) return [s.system.interval * SECOND, false, gpu];
   if (row !== "auto" && (inRow || onBar)) return [row * SECOND, false, gpu];
   return [gpu ? GPU_MS : BACKGROUND_MS, false, gpu];
 }
@@ -315,6 +319,9 @@ export function startSystemPolling() {
   shown.subscribe(apply);
   rowVisible.subscribe(apply);
   barParts.subscribe(apply);
+  desktopWidgets.subscribe(apply);
+  sleepingWidgets.subscribe(apply);
+  widgetOptions.subscribe(apply);
   fullscreen.subscribe(apply);
   fullscreenAny.subscribe(apply);
   // A bar's panel showing Hardware counts as one more shown view: the notch reads for it as for its own, at the tab's interval with

@@ -8,6 +8,7 @@ import { isNative, noWinApis } from "../../platform/native";
 import { Button, Group, Row, Segmented, Select, Slider, Switch, TextField } from "../../ui/controls";
 import { CaretLeft, GearSix, Plus, Trash } from "../../ui/iconset";
 import type { RowSymbol } from "../../ui/materialNames";
+import { DesktopSshSettings } from "./ssh";
 import {
   WIDGET_IDS, activeIds, addWidget, applyLayout, deleteLayout, desktopPrefs, desktopWidgets,
   kindOf, layouts, moveWidgetToMonitor, optionsFor, patchDesktop, patchWidget, saveLayout,
@@ -27,7 +28,9 @@ export function desktopLink(section: string) {
 
 function labels(): Record<WidgetId, string> {
   return {
-    clock: t("Uhr"),
+    clock: t("Uhr"), calendar: t("Kalender"), weather: t("Wetter"),
+    music: t("Musik"), system: t("Systemmonitor"), notes: t("Notizen"),
+    photos: t("Fotos"), reminders: t("Erinnerungen"), ssh: "SSH",
   };
 }
 
@@ -61,6 +64,7 @@ export function DesktopWidgetsSettings({ indexing }: { indexing: boolean }) {
         <h3>{t("Desktop-Widgets")}</h3>
         {WIDGET_IDS.map((kind) => <div key={kind} data-row><span data-row-label>{names[kind]}</span></div>)}
       </section>
+      <DesktopSshSettings />
     </>
   );
 
@@ -192,6 +196,7 @@ function WidgetEditor({ id, enabled, options, onAdd, back }: {
         <Toggle icon="lock" label={t("Position sperren")} value={opts.locked} set={(locked) => patch({ locked })} />
       </Group>
       <WidgetChoices kind={kind} options={opts} patch={patch} />
+      {kind === "ssh" && <DesktopSshSettings />}
     </>
   );
 }

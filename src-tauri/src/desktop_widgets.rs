@@ -65,7 +65,8 @@ pub(crate) fn widget_kind(id: &str) -> Option<&str> {
         id
     };
     match kind {
-        "clock" => Some(kind),
+        "clock" | "calendar" | "weather" | "music" | "system" | "notes" | "photos"
+        | "reminders" | "ssh" => Some(kind),
         _ => None,
     }
 }
@@ -79,10 +80,11 @@ enum Size {
 }
 
 impl Size {
-    fn dimensions(self, _kind: &str) -> (f64, f64) {
+    fn dimensions(self, kind: &str) -> (f64, f64) {
         match self {
             Size::S => (160.0, 160.0),
             Size::M => (336.0, 160.0),
+            Size::L if kind == "weather" => (512.0, 336.0),
             Size::L => (336.0, 336.0),
         }
     }
@@ -591,6 +593,9 @@ pub async fn desktop_widget_expand(
     let resize = resize.unwrap_or(false);
     let size = match (resize, kind) {
         (true, "clock") => Size::M.dimensions(kind),
+        (true, "calendar" | "weather" | "system" | "notes" | "photos" | "reminders") => {
+            Size::L.dimensions(kind)
+        }
         _ => return Err("not-allowed".into()),
     };
     let mut host = HOST.lock().await;
@@ -1265,7 +1270,7 @@ mod tests {
                 }),
             },
             WidgetRequest {
-                id: "clock-b6781329-456a-495d-bc24-84925edea733".into(),
+                id: "weather".into(),
                 size: Size::M,
                 locked: false,
                 pending: None,

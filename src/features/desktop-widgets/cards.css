@@ -217,3 +217,524 @@
 .desktop-clock__zones :is(svg, b) { flex: 0 0 auto; }
 .desktop-clock__zones b { margin-inline-start: auto; font-weight: 620; }
 .desktop-clock__zones span { color: var(--desktop-card-muted); }
+
+.desktop-calendar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+.desktop-card[data-desktop-card="calendar"] {
+  background: radial-gradient(ellipse at 5% 8%, rgb(251 81 87 / .14), transparent 66%);
+}
+.desktop-calendar__date {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  min-width: 0;
+  text-align: start;
+  cursor: pointer;
+  gap: 3px;
+}
+.desktop-calendar__date strong { font-size: 54px; font-weight: 400; letter-spacing: -.05em; line-height: 1; }
+.desktop-calendar__date span { color: var(--color-red); font-size: 14px; font-weight: 650; text-transform: capitalize; }
+.desktop-calendar__date :is(span, small), .desktop-calendar__event time {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desktop-calendar__date small, .desktop-calendar__event time { color: var(--desktop-card-muted); font-size: 11px; }
+.desktop-calendar__events { display: grid; gap: 5px; grid-template-columns: minmax(0, 1fr); align-content: center; min-width: 0; }
+.desktop-calendar__event {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-items: start;
+  border-inline-start: 3px solid;
+  padding-inline: 7px 2px;
+  border-radius: 3px;
+  color: inherit;
+  cursor: pointer;
+}
+.desktop-calendar__event:hover { background: var(--desktop-card-hover); }
+.desktop-calendar__event[data-done] span { color: var(--desktop-card-muted); text-decoration: line-through; }
+.desktop-calendar__event span { font-size: 13px; font-weight: 600; line-height: 18px; max-width: 100%; }
+.desktop-calendar__event time { line-height: 15px; font-variant-numeric: tabular-nums; }
+.desktop-card[data-size="s"] .desktop-calendar__date span { max-width: 75px; }
+.desktop-card[data-size="m"] .desktop-calendar { flex-direction: row; align-items: center; gap: 14px; }
+.desktop-card[data-size="m"] .desktop-calendar__date { flex: 0 0 28%; }
+.desktop-card[data-size="m"] .desktop-calendar__events { flex: 1; }
+.desktop-card[data-size="m"] .desktop-calendar__event:first-child span { max-width: calc(100% - 50px); }
+.desktop-card[data-size="s"] .desktop-calendar { gap: 5px; }
+.desktop-card[data-size="s"] .desktop-calendar__date { gap: 0; }
+.desktop-card[data-size="s"] .desktop-calendar__date strong { font-size: 46px; }
+.desktop-card[data-size="l"] .desktop-calendar { gap: 5px; }
+.desktop-month {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  font-variant-numeric: tabular-nums;
+}
+.desktop-month .month-heading { padding-inline-end: 48px; gap: 3px; }
+.desktop-month .month-heading > button:not(.month-title) {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  color: var(--color-label-2);
+  opacity: 0;
+  transition: opacity .16s, background-color .16s;
+}
+.desktop-month .month-heading > button:first-child { order: 1; }
+.desktop-month .month-heading > button:last-child { order: 2; }
+.desktop-calendar:is(:hover, :focus-within) .month-heading > button:not(.month-title) { opacity: 1; }
+.desktop-month .month-heading > button:not(.month-title):hover { background: var(--desktop-card-hover); }
+.desktop-month .month-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin-inline-end: auto;
+  line-height: 25px;
+  color: var(--color-red);
+  font-size: 16px;
+  font-weight: 650;
+}
+.desktop-month .month-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-month .month-title small { flex: none; color: var(--desktop-card-muted); font-weight: 500; font-size: 11px; }
+.desktop-month .month-days { flex: 1; grid-auto-rows: minmax(0, 1fr); min-height: 0; }
+.desktop-calendar__cell {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  isolation: isolate;
+  min-width: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+.desktop-calendar__cell[data-outside] { opacity: .5; }
+.desktop-calendar__cell[aria-pressed="false"]:hover { background: var(--desktop-card-hover); }
+.desktop-calendar__selection, .desktop-calendar__cell[aria-current]::before {
+  position: absolute;
+  inset: 0;
+  bottom: 4px;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--color-fill-3);
+  pointer-events: none;
+}
+.desktop-calendar__cell[aria-current]::before {
+  content: "";
+  margin: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #e43e4a;
+}
+.desktop-calendar__number { font-size: 13px; font-weight: 550; line-height: 16px; }
+.desktop-calendar__lunar {
+  max-width: 100%;
+  height: 12px;
+  overflow: hidden;
+  color: var(--desktop-card-muted);
+  font-size: 10px;
+  line-height: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desktop-calendar__cell[aria-current], .desktop-calendar__cell[aria-current] .desktop-calendar__lunar { color: white; text-shadow: none; }
+.desktop-month .month-marks { margin-top: 1px; }
+.desktop-calendar__day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 43px;
+  gap: 6px;
+  border-block-start: 1px solid var(--color-separator);
+  padding-top: 4px;
+}
+.desktop-calendar__agenda {
+  position: absolute;
+  inset: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.desktop-calendar__day:has(> button) .desktop-calendar__agenda { inset-inline-end: 58px; }
+.desktop-calendar__agenda .desktop-card__sub { line-height: 16px; }
+.desktop-calendar__agenda [data-holiday] { color: var(--color-red); }
+.desktop-calendar__agenda .desktop-calendar__event { flex-direction: row; gap: 6px; align-items: center; }
+.desktop-calendar__agenda .desktop-calendar__event time { flex: none; margin-inline-start: auto; }
+.desktop-calendar__day > button {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  color: var(--desktop-card-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 8px;
+}
+.desktop-calendar__day > button:hover { background-color: var(--desktop-card-hover); }
+
+.desktop-card[data-desktop-card="weather"]:has(.desktop-weather),
+.desktop-card[data-desktop-card="music"],
+.desktop-card[data-desktop-card="photos"] { padding: 0; }
+
+.desktop-weather,
+.desktop-music,
+.desktop-photos {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  min-height: 0;
+  padding: 11px 13px;
+  overflow: hidden;
+}
+
+.desktop-weather {
+  --desktop-weather-tint: #42a8f8;
+  background: radial-gradient(ellipse at 88% 8%, color-mix(in srgb, var(--desktop-weather-tint) 24%, transparent), transparent 72%);
+}
+.desktop-weather[data-sky="cloudy"] { --desktop-weather-tint: #779ac2; }
+.desktop-weather[data-sky="night"] { --desktop-weather-tint: #797af7; }
+.desktop-weather__current svg { color: var(--color-link); }
+
+.desktop-weather__current { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 10px; min-height: 0; padding: 0 6px; }
+.desktop-weather__current strong { font-size: 45px; line-height: 1; font-weight: 440; letter-spacing: -.065em; white-space: nowrap; }
+.desktop-weather__current > div { display: grid; justify-items: end; gap: 1px; color: var(--desktop-card-muted); font-size: var(--text-caption); text-align: end; }
+.desktop-weather__days { display: grid; flex: 0 0 auto; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; }
+.desktop-weather__days > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  justify-items: center;
+  align-items: center;
+  gap: 1px 3px;
+  padding: 3px 4px;
+  border-radius: 9px;
+  background: var(--color-fill-1);
+  font-size: 10px;
+  line-height: 14px;
+}
+.desktop-weather__days > div > span { grid-column: span 2; font-weight: 650; white-space: nowrap; }
+.desktop-weather__days b { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-weather__days small { color: var(--desktop-card-muted); font-size: inherit; font-weight: 500; }
+
+.desktop-card[data-size="s"] .desktop-weather__current { padding: 0; gap: 5px; }
+.desktop-card[data-size="s"] .desktop-weather__current strong { font-size: 33px; }
+.desktop-weather__summary { display: flex; gap: 8px; flex: 1; padding-inline: 4px 48px; min-width: 0; align-items: center; }
+.desktop-weather__summary button { flex-shrink: 0; color: var(--color-link); cursor: pointer; }
+.desktop-weather__summary strong { font-size: 34px; letter-spacing: -.05em; line-height: 1.15; font-weight: 510; }
+.desktop-weather__summary > div { min-width: 0; }
+.desktop-weather__summary b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.desktop-weather--medium > .grid .text-caption { font-size: 10px; white-space: nowrap; }
+.desktop-weather[data-sky="rain"] { --desktop-weather-tint: #527cce; }
+.desktop-card[data-desktop-card="weather"]:has(.desktop-weather__detail) { padding: 8px; }
+.desktop-weather__detail { display: flex; min-height: 0; height: 100%; gap: 8px; }
+.desktop-weather__detail > div:first-child { position: relative; isolation: isolate; width: 38%; padding: 14px; }
+.desktop-weather__detail > div:first-child button { max-width: 100%; }
+.desktop-weather__readings { display: grid; gap: 5px; margin-block: auto 6px; }
+.desktop-weather__readings > span { gap: 6px; padding: 6px 8px; }
+.desktop-weather__readings > span > span { flex: 1; overflow: hidden; text-overflow: ellipsis; font-weight: 450; }
+.desktop-weather__readings svg { flex-shrink: 0; }
+.desktop-weather__outlook {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  container-type: size;
+}
+.desktop-weather__outlook > :first-child:not(:only-child) { padding-top: 30px; }
+.desktop-weather__outlook > :first-child:not(:only-child) .text-caption { font-size: 10px; white-space: nowrap; }
+.desktop-weather__outlook > :last-child { padding: 11px 10px; }
+.desktop-weather__curve { width: 100%; height: 25px; padding-inline: 4px; flex-shrink: 0; color: var(--color-link); }
+
+@property --desktop-song-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7f88d9;
+}
+.desktop-music {
+  padding: 14px 15px 11px;
+  background: radial-gradient(ellipse at 8% 30%, color-mix(in srgb, var(--desktop-song-accent) 42%, transparent), transparent 95%);
+  transition: --desktop-song-accent .45s ease-in-out;
+}
+.desktop-music__body { display: flex; flex: 1 1 auto; align-items: center; gap: 13px; min-height: 0; min-width: 0; }
+.desktop-music__art {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--color-fill-2);
+  color: var(--desktop-card-muted);
+  box-shadow: 0 3px 8px rgb(0 0 0 / .10);
+}
+.desktop-music__art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.desktop-music__content { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.desktop-music__controls { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 5px; }
+.desktop-music__play { background: var(--color-fill-2); }
+.desktop-music__timeline { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; color: var(--desktop-card-muted); font-size: 10px; line-height: 14px; }
+.desktop-music__seek { position: relative; display: grid; align-items: center; flex: 1; height: 14px; }
+.desktop-music__seek > div { height: 3px; overflow: hidden; border-radius: 5px; background: var(--color-fill-3); transition: height 150ms var(--ease-out); }
+.desktop-music__seek > div > div {
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--desktop-song-accent, var(--color-primary)) 45%, var(--color-label));
+}
+.desktop-music__seek[data-seekable]:is([data-held], :hover, :focus-within) > div { height: 7px; }
+.desktop-music__seek input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.desktop-music__seek input:enabled { cursor: pointer; touch-action: none; }
+.desktop-music__seek:has(:focus-visible) { outline: 2px solid var(--color-primary); border-radius: 8px; }
+
+.desktop-music__art span {
+  position: absolute;
+  inset: auto 4px 4px;
+  padding: 2px 6px;
+  border-radius: 12px;
+  background: #0006;
+  color: white;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desktop-music__content > strong {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 21px;
+  max-width: calc(100% - 46px);
+}
+.desktop-music__content > .desktop-card__sub { font-size: 12px; line-height: 18px; }
+.desktop-music__lyric {
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 520;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desktop-music__controls .desktop-card__button { width: 32px; height: 32px; }
+.desktop-music__controls svg { width: 18px; height: 18px; }
+
+@property --desktop-gauge-fill {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+.desktop-card[data-desktop-card="system"] { --desktop-gpu: #ac8aff; gap: 5px; }
+.desktop-card[data-desktop-card="system"] .desktop-card__button { color: var(--color-green); }
+.desktop-card[data-desktop-card="system"] .desktop-system__gauge { transition: --desktop-gauge-fill .35s var(--ease-out); }
+.desktop-system__gauges { display: flex; flex: 1; justify-content: space-evenly; align-items: center; min-height: 0; gap: 5px; }
+.desktop-system__gauge { display: grid; justify-items: center; min-width: 0; gap: 3px; }
+.desktop-system__gauge > span { color: var(--desktop-card-muted); font-size: 11px; text-align: center; }
+.desktop-system__ring { position: relative; display: grid; place-items: center; width: 47px; aspect-ratio: 1; font-size: 11px; font-variant-numeric: tabular-nums; }
+.desktop-system__ring::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--desktop-gauge-color) var(--desktop-gauge-fill), var(--color-fill-3) 0);
+  mask-image: radial-gradient(farthest-side, transparent calc(100% - 4px), black calc(100% - 3.5px));
+  content: "";
+}
+.desktop-system__net { display: flex; flex: 0 0 auto; justify-content: center; gap: 12px; color: var(--desktop-card-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.desktop-system__net > span { display: flex; align-items: center; gap: 3px; }
+.desktop-system__net > span:first-child svg { color: var(--color-link); }
+.desktop-system__net > span:last-child svg { color: var(--color-green); }
+
+
+.desktop-notes__input {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.desktop-system__trend {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  min-height: 0;
+  gap: 8px;
+  color: var(--desktop-card-muted);
+  font-size: var(--text-caption);
+}
+.desktop-system__trend b { flex: 0 0 48px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desktop-system__trend svg { min-width: 0; }
+.desktop-card[data-size="l"] .desktop-system__gauges { flex: 1.6 0 66px; max-height: 115px; }
+
+.desktop-card[data-desktop-card="notes"] { padding: 0; }
+.desktop-notes {
+  --note-tint: var(--color-orange);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 11px 15px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--note-tint) 36%, transparent), color-mix(in srgb, var(--note-tint) 12%, transparent));
+}
+.desktop-notes[data-color="glass"] { background: none; }
+.desktop-notes[data-color="blue"] { --note-tint: var(--color-link); }
+.desktop-notes[data-color="green"] { --note-tint: var(--color-green); }
+.desktop-notes[data-color="pink"] { --note-tint: #fa619f; }
+.desktop-notes .desktop-card__heading svg { color: var(--note-tint); }
+.desktop-notes__input {
+  flex: 1;
+  width: 100%;
+  padding: 3px 2px;
+  resize: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  line-height: 1.55;
+  cursor: text;
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  display: block;
+  align-content: start;
+}
+
+button.desktop-notes__input {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  container-type: size;
+}
+.desktop-notes__input > strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.35;
+  font-size: 1.15em;
+  font-weight: 650;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.desktop-notes__input > strong:has(+ .desktop-notes__body) { -webkit-line-clamp: 1; }
+.desktop-notes__body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: max(1, round(down, (100cqh - 1.56em) / 1.48em, 1));
+  line-height: 1.48;
+  overflow: hidden;
+}
+.desktop-notes__input > span:only-child { display: flex; gap: 6px; align-items: center; color: var(--desktop-card-muted); }
+.desktop-notes__status { display: flex; align-items: center; justify-content: space-between; font-size: var(--text-caption); }
+.desktop-notes__status button { padding: 1px 6px; border-radius: 6px; background: var(--desktop-card-hover); cursor: pointer; }
+
+.desktop-photos__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.desktop-photos[data-photo] > :is(.desktop-card__heading, .desktop-photos__controls) {
+  position: relative;
+  border-radius: 16px;
+  color: white;
+  background: rgb(8 12 18 / .46);
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+.desktop-photos[data-photo] > .desktop-card__heading { align-self: flex-start; max-width: calc(100% - 49px); padding-inline-end: 7px; }
+.desktop-photos[data-photo]:is(:hover, :focus-within) > :is(.desktop-card__heading, .desktop-photos__controls) { opacity: 1; }
+.desktop-photos__controls {
+  display: flex;
+  flex: 0 0 auto;
+  margin-top: auto;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px;
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.desktop-photos__controls span { white-space: nowrap; }
+.desktop-photos__controls .desktop-card__button { width: 24px; height: 24px; }
+
+
+.desktop-card:is([data-desktop-card="reminders"], [data-desktop-card="calendar"]) {
+  --color-label-4: color-mix(in srgb, var(--color-label) 60%, transparent);
+  --color-on-primary: var(--desktop-paper);
+  --color-secondary-container: var(--color-fill-3);
+  --color-on-secondary-container: var(--color-label);
+}
+.desktop-card[data-desktop-card="reminders"] { position: relative; padding: 10px 14px; }
+.desktop-reminders { position: relative; height: 100%; }
+.desktop-reminders .desktop-card__heading { height: 27px; padding-inline-end: 49px; }
+.desktop-reminders .desktop-card__button { color: var(--color-link); }
+.desktop-reminders .desktop-card__button:last-child { margin-inline-start: auto; background: var(--color-fill-2); }
+.desktop-reminders__count { padding-inline: 2px; color: var(--color-link); font-weight: 700; font-variant-numeric: tabular-nums; }
+.desktop-reminders__body { position: absolute; inset: 30px 0 0; display: flex; flex-direction: column; }
+.desktop-reminders__body > div {
+  margin-top: 0;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  mask-image: linear-gradient(#000 calc(100% - 7px), transparent);
+}
+.desktop-reminders__body nav { width: auto; min-height: 0; flex: 1; }
+.desktop-reminders__body nav .group > button:first-child { padding-inline-end: 45px; }
+.desktop-reminders__body form { height: 30px; }
+.desktop-reminders input:focus-visible { outline: 1px solid var(--color-fill-3); }
+.desktop-reminders [data-task-row] { padding-inline: 5px; }
+.desktop-reminders [data-task-row] > div:first-child { gap: 4px; }
+.desktop-reminders [data-task-row] > div:first-child > button { flex-shrink: 0; }
+.desktop-reminders [data-task-row] > div:first-child > button:first-child { margin-inline-end: 3px; }
+.desktop-reminders [data-task-row] > div:first-child > button:last-child:hover { color: var(--color-red); }
+.desktop-reminders [data-task-row] [data-task-due] { font-size: 11px; }
+.desktop-reminders [data-renaming] [data-task-due] { display: none; }
+.desktop-reminders [data-task-details] { padding: 3px 0; }
+.desktop-reminders [data-task-details] > .flex { gap: 5px; }
+.desktop-reminders [data-task-details] > .flex > span { margin-inline: 1px; }
+.desktop-reminders [data-task-details] [role="radiogroup"] { margin-inline-start: 4px; }
+.desktop-reminders [data-task-details] [role="group"]:not([tabindex]) button { padding-inline: 6px; }
+.desktop-reminders [data-task-details] button[aria-controls] { flex-shrink: 0; }
+.desktop-reminders [data-task-details] > div[tabindex] { margin-inline: auto; }
+.desktop-reminders [data-task-details] .month-days > button { height: 18px; }
+.desktop-reminders__error { position: absolute; inset: auto 14px 10px auto; padding: 3px 8px; border-radius: 8px; background: var(--dw-panel); }
+
+/* The medium date picker uses the same glass surface as the list. Keep the
+   editor mounted underneath so its text, time, colour and scroll survive. */
+.desktop-reminders .desktop-card__heading, .desktop-reminders__body > div {
+  transition: opacity .14s;
+}
+.desktop-reminders:has(.desktop-reminders__picker) :is(.desktop-card__heading, .desktop-reminders__body > div) {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .1s, visibility 0s .1s;
+}
+.desktop-reminders__picker { position: absolute; inset: 0; outline: none; }
+.desktop-reminders__picker > div { height: 100%; width: 100%; }
+.desktop-reminders__picker > .desktop-card__button { position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 21px; height: 21px; }
+.desktop-reminders__picker .month-heading { padding: 0 52px 0 32px; }
+.desktop-reminders__picker .month-heading + div { font-size: 10px; line-height: 13px; }
+.desktop-reminders__picker .month-days { flex: 1; grid-auto-rows: minmax(0, 1fr); }
+.desktop-reminders__picker .month-days > button { height: auto; border-radius: 7px; }
+.desktop-reminders__picker .month-days > button > span { font-size: 11px; line-height: 1; height: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-reminders .desktop-card__heading, .desktop-reminders__body > div { transition: none !important; }
+}
+
+@media (forced-colors: active) {
+  .desktop-weather, .desktop-card[data-desktop-card="notes"] { background: none; }
+  .desktop-card { --desktop-card-muted: CanvasText; }
+  .desktop-calendar__cell[aria-current] { outline: 1px solid Highlight; }
+}

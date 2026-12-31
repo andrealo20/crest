@@ -1,4 +1,5 @@
 import { createStore } from "../../lib/store";
+import { readsWidgetData } from "../desktop-widgets/store";
 import { alarmRinging, playAlarm } from "../../lib/sound";
 import { settings } from "../../settings/store";
 import { DEFAULT_PROJECT, completeNextTask, migrate, moveTask, type Task, type TodoState } from "./model";
@@ -18,9 +19,12 @@ function readRaw(key: string): unknown {
   }
 }
 
-const hadState = readRaw(KEY) !== null;
-export const todos = createStore<TodoState>({ projects: [DEFAULT_PROJECT], active: DEFAULT_PROJECT.id, tasks: [] }, { persist: "todo-projects" });
-todos.set((s) => migrate(hadState ? s : null, hadState ? null : readRaw(LEGACY_KEY), Date.now()));
+const reading = readsWidgetData("reminders") || readsWidgetData("calendar");
+export const todos = createStore<TodoState>({ projects: [DEFAULT_PROJECT], active: DEFAULT_PROJECT.id, tasks: [] }, reading ? { persist: "todo-projects" } : {});
+if (reading) {
+  const hadState = readRaw(KEY) !== null;
+  todos.set((s) => migrate(hadState ? s : null, hadState ? null : readRaw(LEGACY_KEY), Date.now()));
+}
 
 /** Tasks whose reminder rings now, oldest first. Set by the scheduler, empty while the To-do tool is off. */
 export const dueTasks = createStore<Task[]>([]);
@@ -32,18 +36,18 @@ const patchTask = (id: string, p: Partial<Task> | ((t: Task) => Partial<Task>)) 
   todos.set((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...(typeof p === "function" ? p(t) : p) } : t)) }));
 
 export const todoActions = {
-  add(text: string, due: number | null = null) {
+  add(text: string, due: number | null = null, projectId = todos.get().active, color: Task["color"] = null, starred = false) {
     const now = Date.now();
     todos.set((s) => ({
       ...s,
-      tasks: [{ id: crypto.randomUUID(), projectId: s.active, text, done: false, starred: false, color: null, due, alertAt: due, createdAt: now, doneAt: null }, ...s.tasks],
+      tasks: [{ id: crypto.randomUUID(), projectId, text, done: false, starred, color, due, alertAt: due, createdAt: now, doneAt: null }, ...s.tasks],
     }));
   },
   patch: (id: string, p: Partial<Pick<Task, "text" | "starred" | "color">>) => patchTask(id, p),
   remove: (id: string) => todos.set((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) })),
   move: (id: string, projectId: string) => todos.set((s) => moveTask(s, id, projectId)),
   /** A new due time also re-arms the reminder; null removes both. */
-  setDue: (id: string, due: number | null) => patchTask(id, { due, alertAt: due }),
+  setDue: (id: string, due: number | null) => patchTask(id, (task) => ({ due, alertAt: task.done ? null : due })),
   toggleDone: (id: string) =>
     patchTask(id, (t) => (t.done ? { done: false, doneAt: null, alertAt: t.due !== null && t.due > Date.now() ? t.due : null } : { done: true, doneAt: Date.now(), alertAt: null })),
   done: (id: string) => patchTask(id, { done: true, doneAt: Date.now(), alertAt: null }),

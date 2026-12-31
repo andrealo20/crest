@@ -3,7 +3,7 @@ import { tauriTransport } from "../../lib/tauriTransport";
 import { windowKind } from "../../lib/windowKind";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-export const WIDGET_IDS = ["clock"] as const;
+export const WIDGET_IDS = ["clock", "calendar", "weather", "music", "system", "notes", "photos", "reminders", "ssh"] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 export type Instance = string;
 export type WidgetSize = "s" | "m" | "l";
@@ -21,6 +21,13 @@ export interface WidgetOptions {
   title: string;
   clockStyle: "analog" | "digital" | "flip";
   zone: string;
+  weather: { lat: number; lon: number; name: string } | null;
+  lyrics: boolean;
+  noteColor: "glass" | "yellow" | "blue" | "green" | "pink";
+  noteSize: number;
+  folder: string;
+  interval: number;
+  metrics: string[];
 }
 
 export interface DesktopPrefs {
@@ -37,14 +44,17 @@ export interface DesktopPrefs {
 }
 
 const baseOptions: WidgetOptions = {
-  size: "m", locked: false, title: "", clockStyle: "digital", zone: "",
+  size: "m", locked: false, title: "", clockStyle: "digital", zone: "", weather: null, lyrics: true,
+  noteColor: "glass", noteSize: 14, folder: "", interval: 30,
+  metrics: ["cpu", "ram", "gpu", "disk", "battery", "network"],
 };
 export const widgetSizes: Record<WidgetId, readonly WidgetSize[]> = {
-  clock: ["s", "m"],
+  clock: ["s", "m"], calendar: ["s", "m", "l"], weather: ["s", "m", "l"],
+  music: ["m"], system: ["m", "l"], notes: ["m", "l"], photos: ["m", "l"], reminders: ["m", "l"], ssh: ["m"],
 };
 
-export function widgetDimensions(_kind: WidgetId, size: WidgetSize) {
-  const width = size === "s" ? 160 : 336;
+export function widgetDimensions(kind: WidgetId, size: WidgetSize) {
+  const width = size === "s" ? 160 : size === "l" && kind === "weather" ? 512 : 336;
   const height = size === "l" ? 336 : 160;
   return { width, height, label: `${width} × ${height}` };
 }
@@ -55,7 +65,7 @@ export const desktopPrefs = createStore<DesktopPrefs>({
 }, { persist: "desktop-preferences" });
 
 // The first instance retains the original key, including its remembered position.
-// Avoid copying saved layouts into unrelated WebViews.
+// Avoid copying the notes and saved layouts into unrelated WebViews.
 const card = windowKind === "desktop-widget" && "__TAURI_INTERNALS__" in window
   ? widgetIdOf(getCurrentWindow().label) : undefined;
 export function readsWidgetData(kind?: WidgetId) {
@@ -89,9 +99,21 @@ export function activeIds(enabled: Enabled) {
   return Object.keys(enabled ?? {}).filter((id) => enabled[id] === true && validId(id));
 }
 
+/** Per-window visibility belongs to the current session, never to the saved layout. */
+export const sleepingWidgets = createStore<ReadonlySet<string>>(new Set());
+
+export function awakeIds(kind: WidgetId) {
+  const sleeping = sleepingWidgets.get();
+  return activeIds(desktopWidgets.get()).filter((id) => kindOf(id) === kind && !sleeping.has(id));
+}
+
+export function desktopMetrics() {
+  return new Set(awakeIds("system").flatMap((id) => optionsFor(id).metrics));
+}
+
 function resolveOptions(id: Instance, saved?: Partial<WidgetOptions>): WidgetOptions {
   const kind = kindOf(id);
-  const preferred = saved?.size ?? "s";
+  const preferred = saved?.size ?? (kind === "clock" ? "s" : kind === "photos" ? "l" : "m");
   // Read legacy cards and layout presets through the same size rules as the gallery.
   const size = widgetSizes[kind]?.includes(preferred) ? preferred : "m";
   return { ...baseOptions, ...saved, size };

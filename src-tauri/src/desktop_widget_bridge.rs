@@ -12,18 +12,81 @@ fn widget_id(label: &str) -> Option<&str> {
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum WidgetAction {
+    Note { expected: String, value: String },
+    ToggleTodo { id: String, done: bool },
+    AddTodo { project: String, value: String, due: Option<i64>, color: Option<TodoColor>, starred: bool },
+    RenameTodo { id: String, value: String },
+    StarTodo { id: String, starred: bool },
+    ColorTodo { id: String, color: Option<TodoColor> },
+    ScheduleTodo { id: String, due: Option<i64> },
+    SnoozeTodo { id: String },
+    MoveTodo { id: String, project: String },
+    RemoveTodo { id: String },
+    ClearDone { project: String },
+    SelectProject { project: String },
+    AddProject { value: String },
+    RenameProject { project: String, value: String },
+    RemoveProject { project: String },
+    Media { action: MediaAction },
+    Seek { position: f64, #[serde(rename = "appId")] app_id: String, title: String },
     OpenTool { tool: String },
     Settings,
     Remove,
     Resize { size: String },
 }
 
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TodoColor {
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Blue,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MediaAction {
+    Previous,
+    Toggle,
+    Next,
+}
+
 impl WidgetAction {
     fn allowed(&self, widget: &str) -> bool {
+        let can_edit = matches!(widget, "reminders" | "calendar");
+        let valid_id = |id: &str| !id.is_empty() && id.len() <= 128;
+        let valid_text = |s: &str| !s.trim().is_empty() && s.len() <= 16384;
+        let valid_due = |due: &Option<i64>| due.is_none_or(|t| (0..=8_640_000_000_000_000).contains(&t));
         match self {
+            Self::Note { .. } => widget == "notes",
+            Self::ToggleTodo { id, .. } | Self::StarTodo { id, .. } | Self::ColorTodo { id, .. }
+            | Self::SnoozeTodo { id } | Self::RemoveTodo { id } => can_edit && valid_id(id),
+            Self::MoveTodo { id, project } => widget == "reminders" && valid_id(id) && valid_id(project),
+            Self::ScheduleTodo { id, due } => can_edit && valid_id(id) && valid_due(due),
+            Self::RenameTodo { id, value } => can_edit && valid_id(id) && valid_text(value),
+            Self::AddTodo { project, value, due, .. } =>
+                widget == "reminders" && valid_id(project) && valid_text(value) && valid_due(due),
+            Self::ClearDone { project } | Self::SelectProject { project } | Self::RemoveProject { project } =>
+                widget == "reminders" && valid_id(project),
+            Self::AddProject { value } => widget == "reminders" && valid_text(value),
+            Self::RenameProject { project, value } => widget == "reminders" && valid_id(project) && valid_text(value),
+            Self::Media { .. } => widget == "music",
+            Self::Seek { position, .. } => widget == "music" && position.is_finite(),
             Self::Settings | Self::Remove => true,
-            Self::Resize { size } => widget == "clock" && matches!(size.as_str(), "s" | "m"),
-            Self::OpenTool { tool } => widget == "clock" && tool == "clocks",
+            Self::Resize { size } => match widget {
+                "calendar" | "weather" => matches!(size.as_str(), "s" | "m" | "l"),
+                "clock" => matches!(size.as_str(), "s" | "m"),
+                "system" | "notes" | "photos" | "reminders" => matches!(size.as_str(), "m" | "l"),
+                _ => false,
+            },
+            Self::OpenTool { tool } => matches!(
+                (widget, tool.as_str()),
+                ("clock", "clocks") | ("calendar", "calendar") | ("weather", "weather")
+                    | ("music", "media") | ("system", "system") | ("notes", "notes")
+                    | ("photos", "wallpapers") | ("reminders", "todos")
+            ),
         }
     }
 }

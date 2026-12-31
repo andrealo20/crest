@@ -511,6 +511,7 @@ export function SettingsView({ chrome }: { chrome?: Chrome }) {
 
   const openHit = (h: Hit) => {
     show(h.page);
+    if (h.groupId === "settings-desktop-ssh") selectedDesktopWidget.set("ssh");
     setTarget(h);
   };
 

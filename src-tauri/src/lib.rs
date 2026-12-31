@@ -34,6 +34,8 @@ mod desktop_widgets;
 mod desktop_widget_backdrop;
 #[cfg(windows)]
 mod desktop_widget_bridge;
+#[cfg(windows)]
+mod desktop_widget_ssh;
 // Only Windows watches the folder yet; the Mac keeps the command as a no-op.
 #[cfg_attr(not(windows), allow(dead_code))]
 mod downloads;
@@ -197,7 +199,7 @@ const SETTINGS_DENIED: &[&str] = &[
     "notices_banners", "notices_sounds", "discord_configure", "downloads_configure", "sharing_hide", "keep_awake_set",
     "mirror_picture_set", "glass_backdrop", "glass_live_start", "glass_live_stop", "glass_live_exclude", "display_alert",
     "desktop_widgets_apply", "desktop_widget_action", "desktop_widget_reply", "desktop_widget_hello",
-    "desktop_widget_expand", "desktop_widget_live", "desktop_widget_backdrop",
+    "desktop_widget_expand", "desktop_widget_live", "desktop_widget_backdrop", "desktop_widget_ssh_probe", "desktop_widget_ssh_connect",
     "timer_window_open", "taskbar_apply", "taskbar_hit_rects", "taskbar_window", "taskbar_release", "taskbar_panel", "taskbar_ask",
     "taskbar_auto_hide", "taskbar_slid", "taskbar_shell", "taskbar_windows_pins", "taskbar_tray_on", "taskbar_tray_click",
     "taskbar_tray_native", "taskbar_tray_native_available",
@@ -270,8 +272,11 @@ fn command_allowed(window: &str, command: &str) -> bool {
         "timer" => command == "timer_window_close",
         #[cfg(windows)]
         w if w.starts_with("desktop-widget-") => {
-            w.strip_prefix("desktop-widget-").and_then(desktop_widgets::widget_kind).is_some()
-                && matches!(command, "desktop_widget_action" | "desktop_widget_hello" | "desktop_widget_backdrop" | "desktop_widget_live" | "desktop_widget_expand")
+            let Some(kind) = w.strip_prefix("desktop-widget-").and_then(desktop_widgets::widget_kind) else { return false };
+            matches!(command, "desktop_widget_action" | "desktop_widget_hello" | "desktop_widget_backdrop" | "desktop_widget_live")
+                || matches!((kind, command), ("photos", "file_preview" | "wallpaper_list")
+                    | ("ssh", "desktop_widget_ssh_probe" | "desktop_widget_ssh_connect")
+                    | ("clock" | "calendar" | "weather" | "system" | "notes" | "photos" | "reminders", "desktop_widget_expand"))
         }
         w if w.starts_with("mirror-") => command == "mirror_picture",
         w if w == "taskbar" || w.starts_with("taskbar-") => TASKBAR_ALLOWED.contains(&command),
@@ -806,6 +811,12 @@ pub fn run() {
             desktop_widget_bridge::desktop_widget_hello,
             #[cfg(windows)]
             desktop_widget_bridge::desktop_widget_reply,
+            #[cfg(windows)]
+            desktop_widget_ssh::desktop_widget_ssh_probe,
+            #[cfg(windows)]
+            desktop_widget_ssh::desktop_widget_ssh_connect,
+            #[cfg(windows)]
+            desktop_widget_ssh::desktop_widget_ssh_import,
             settings_window::settings_window_open,
             settings_window::settings_window_section,
             settings_window::settings_window_query,
