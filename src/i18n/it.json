@@ -1114,6 +1114,10 @@
  "Keine Protokolle auf diesem PC": "Nessun log su questo PC",
  "Keine Tokens in diesem Zeitraum": "Nessun token in questo periodo",
  "Kosten · USD": "Costo · USD",
+  "Liest lokale Protokolle von {sources}.": "Legge i registri locali di {sources}.",
+  "API-Schlüssel aus dem Kimi Code-Konto": "Chiave API del tuo account Kimi Code",
+  "Kostenschätzungen aus den Protokollen auf diesem PC": "Stime dei costi dai log su questo PC",
+  "Keine lesbaren Token-Daten": "Nessun dato token leggibile",
  "Lese die Protokolle …": "Lettura dei log …",
  "Modelle": "Modelli",
  "Preis festlegen": "Imposta prezzo",
@@ -2594,9 +2598,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Vengono importati solo nomi, nomi utente, password e codici 2FA. Note, indirizzi web e altri campi restano solo nel file. Elimina il file non crittografato quando non ti serve più.",
  "Ausgeblendete Symbole von Windows anzeigen": "Mostra icone nascoste di Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Mostra mixer volume a riposo",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Mostra il mixer del volume nello strumento Musica anche quando non è in riproduzione nulla",
-  "Liest lokale Protokolle von {sources}.": "Legge i registri locali di {sources}.",
-  "API-Schlüssel aus dem Kimi Code-Konto": "Chiave API del tuo account Kimi Code",
-  "Kostenschätzungen aus den Protokollen auf diesem PC": "Stime dei costi dai log su questo PC",
-  "Keine lesbaren Token-Daten": "Nessun dato token leggibile"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Mostra il mixer del volume nello strumento Musica anche quando non è in riproduzione nulla"
 }

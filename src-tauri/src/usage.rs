@@ -1358,24 +1358,6 @@ fn parse_iso_ms(s: &str) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn kimi_windows_accept_both_quota_shapes_and_ignore_unknown_limits() {
-        use serde_json::json;
-        let windows = super::parse_kimi(&json!({"usages":{
-            "limit_5h":{"used_ratio":0.25}, "limit_7d":{"used_ratio":"0.5"},
-            "limit_month_code":{"used_ratio":0.2}
-        }})).ok().unwrap().windows;
-        assert_eq!(windows.len(), 2);
-        assert_eq!(windows[0].used_percent, 25.0);
-        assert_eq!(windows[1].kind, "weekly");
-        let other = super::parse_kimi(&json!({"limits":[{
-            "window":{"duration":5,"timeUnit":"TIME_UNIT_HOUR"},
-            "detail":{"limit":20,"remaining":12}
-        }]}));
-        assert_eq!(other.ok().unwrap().windows[0].used_percent, 40.0);
-        assert!(super::parse_kimi(&json!({"limits":[]})).is_err());
-    }
-
     use super::{agy_command, claude_org, claude_web_plan, web_instead, desktop_token, open_chromium_secret, claude_windows, csrf_token, find_jwt_after, find_jwt_in_file, logged_http_port, quota_windows, next_utc, parse_agy_usage, parse_deepseek, parse_iso_ms, parse_openrouter, parse_retry_after, parse_zai, read_tail};
     use serde_json::json;
 
@@ -1462,6 +1444,24 @@ mod tests {
         let got: Vec<_> = p.balances.iter().map(|b| (b.kind.as_str(), b.amount, b.currency.as_str())).collect();
         assert_eq!(got, [("account", 110.0, "CNY"), ("granted", 10.0, "CNY")]);
         assert_eq!(parse_deepseek(&json!({"balance_infos": []})).err().map(|e| e.code), Some("failed".into()));
+    }
+
+    #[test]
+    fn kimi_windows_accept_both_quota_shapes_and_ignore_unknown_limits() {
+        use serde_json::json;
+        let windows = super::parse_kimi(&json!({"usages":{
+            "limit_5h":{"used_ratio":0.25}, "limit_7d":{"used_ratio":"0.5"},
+            "limit_month_code":{"used_ratio":0.2}
+        }})).ok().unwrap().windows;
+        assert_eq!(windows.len(), 2);
+        assert_eq!(windows[0].used_percent, 25.0);
+        assert_eq!(windows[1].kind, "weekly");
+        let other = super::parse_kimi(&json!({"limits":[{
+            "window":{"duration":5,"timeUnit":"TIME_UNIT_HOUR"},
+            "detail":{"limit":20,"remaining":12}
+        }]}));
+        assert_eq!(other.ok().unwrap().windows[0].used_percent, 40.0);
+        assert!(super::parse_kimi(&json!({"limits":[]})).is_err());
     }
 
     #[test]

@@ -1114,6 +1114,10 @@
  "Keine Protokolle auf diesem PC": "لا سجلات على هذا الكمبيوتر",
  "Keine Tokens in diesem Zeitraum": "لا رموز مميزة في هذه الفترة",
  "Kosten · USD": "التكلفة · USD",
+  "Liest lokale Protokolle von {sources}.": "يقرأ السجلات المحلية من {sources}.",
+  "API-Schlüssel aus dem Kimi Code-Konto": "مفتاح API من حسابك في Kimi Code",
+  "Kostenschätzungen aus den Protokollen auf diesem PC": "تقديرات التكلفة من السجلات على هذا الكمبيوتر",
+  "Keine lesbaren Token-Daten": "لا توجد بيانات رموز قابلة للقراءة",
  "Lese die Protokolle …": "جارٍ قراءة السجلات …",
  "Modelle": "النماذج",
  "Preis festlegen": "تعيين السعر",
@@ -2594,9 +2598,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "تُستورد فقط الأسماء وأسماء المستخدمين وكلمات المرور ورموز 2FA. تبقى الملاحظات وعناوين الويب والحقول الأخرى في الملف فقط. احذف الملف غير المشفّر عندما لا تعود بحاجة إليه.",
  "Ausgeblendete Symbole von Windows anzeigen": "إظهار رموز Windows المخفية",
  "Lautstärkemixer im Leerlauf anzeigen": "إظهار خالط مستوى الصوت عند عدم التشغيل",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "يعرض خالط مستوى الصوت في أداة الموسيقى حتى عندما لا يعمل أي شيء",
-  "Liest lokale Protokolle von {sources}.": "يقرأ السجلات المحلية من {sources}.",
-  "API-Schlüssel aus dem Kimi Code-Konto": "مفتاح API من حسابك في Kimi Code",
-  "Kostenschätzungen aus den Protokollen auf diesem PC": "تقديرات التكلفة من السجلات على هذا الكمبيوتر",
-  "Keine lesbaren Token-Daten": "لا توجد بيانات رموز قابلة للقراءة"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "يعرض خالط مستوى الصوت في أداة الموسيقى حتى عندما لا يعمل أي شيء"
 }

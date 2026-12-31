@@ -1114,6 +1114,10 @@
  "Keine Protokolle auf diesem PC": "Aucun journal sur ce PC",
  "Keine Tokens in diesem Zeitraum": "Aucun token sur cette période",
  "Kosten · USD": "Coût · USD",
+  "Liest lokale Protokolle von {sources}.": "Lit les journaux locaux de {sources}.",
+  "API-Schlüssel aus dem Kimi Code-Konto": "Clé API de votre compte Kimi Code",
+  "Kostenschätzungen aus den Protokollen auf diesem PC": "Coûts estimés à partir des journaux de ce PC",
+  "Keine lesbaren Token-Daten": "Aucune donnée de jetons lisible",
  "Lese die Protokolle …": "Lecture des journaux…",
  "Modelle": "Modèles",
  "Preis festlegen": "Définir le prix",
@@ -2594,9 +2598,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Seuls les noms, noms d'utilisateur, mots de passe et codes 2FA sont importés. Les notes, adresses web et autres champs restent uniquement dans le fichier. Supprimez le fichier non chiffré lorsque vous n'en avez plus besoin.",
  "Ausgeblendete Symbole von Windows anzeigen": "Afficher les icônes cachées de Windows",
  "Lautstärkemixer im Leerlauf anzeigen": "Afficher le mélangeur au repos",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Affiche le mélangeur de volume dans l'outil Musique même lorsque rien n'est en lecture",
-  "Liest lokale Protokolle von {sources}.": "Lit les journaux locaux de {sources}.",
-  "API-Schlüssel aus dem Kimi Code-Konto": "Clé API de votre compte Kimi Code",
-  "Kostenschätzungen aus den Protokollen auf diesem PC": "Coûts estimés à partir des journaux de ce PC",
-  "Keine lesbaren Token-Daten": "Aucune donnée de jetons lisible"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Affiche le mélangeur de volume dans l'outil Musique même lorsque rien n'est en lecture"
 }

@@ -1114,6 +1114,10 @@
  "Keine Protokolle auf diesem PC": "No logs on this PC",
  "Keine Tokens in diesem Zeitraum": "No tokens in this period",
  "Kosten · USD": "Cost · USD",
+  "Liest lokale Protokolle von {sources}.": "Reads local logs from {sources}.",
+  "API-Schlüssel aus dem Kimi Code-Konto": "API key from your Kimi Code account",
+  "Kostenschätzungen aus den Protokollen auf diesem PC": "Cost estimates from the logs on this PC",
+  "Keine lesbaren Token-Daten": "No readable token data",
  "Lese die Protokolle …": "Reading the logs …",
  "Modelle": "Models",
  "Preis festlegen": "Set price",
@@ -2594,9 +2598,5 @@
  "Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.": "Only names, usernames, passwords and 2FA codes are imported. Notes, web addresses and other fields stay only in the file. Delete the unencrypted file when you no longer need it.",
  "Ausgeblendete Symbole von Windows anzeigen": "Show Windows' hidden icons",
  "Lautstärkemixer im Leerlauf anzeigen": "Show volume mixer when idle",
- "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Shows the volume mixer in the Music tool even when nothing is playing",
-  "Liest lokale Protokolle von {sources}.": "Reads local logs from {sources}.",
-  "API-Schlüssel aus dem Kimi Code-Konto": "API key from your Kimi Code account",
-  "Kostenschätzungen aus den Protokollen auf diesem PC": "Cost estimates from the logs on this PC",
-  "Keine lesbaren Token-Daten": "No readable token data"
+ "Zeigt den Lautstärkemixer im Musik-Tool auch dann, wenn gerade nichts läuft": "Shows the volume mixer in the Music tool even when nothing is playing"
 }
