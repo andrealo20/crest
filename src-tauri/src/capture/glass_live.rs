@@ -9,9 +9,9 @@
 //!   and the copy for the open panel (backdrop.rs) finds the notch out.
 //! - The copy is Windows.Graphics.Capture of the window's monitor, without the yellow border and the cursor, on the GPU that
 //!   drives that monitor, into frames that hold the monitor from its top left corner to the zone's far corner (Windows clips
-//!   the rest). Windows sends at most that many frames a second (`interval`), and draws in each only what changed since the one
-//!   before (ReportAndRender), as the bar's frames are as large as the monitor: only the changed parts are copied, over the zone
-//!   as it was. One D3D11 device is kept for each GPU a window's
+//!   the rest). Windows sends at most that many frames a second (`interval`). In frames nearly as large as the monitor, the
+//!   bar's, it draws only what changed since the one before (`render`); only the changed parts are copied, over the zone as it
+//!   was. One D3D11 device is kept for each GPU a window's
 //!   glass is on, its copy paused or not, until no window's is: a new one for each session cost 0.2 to 2.5 s and memory that
 //!   did not all come back.
 //! - 8-bit frames on an HDR monitor too: what Windows shows in SDR comes out exact, HDR content is cut at SDR white.
@@ -514,6 +514,14 @@ fn staging(device: &ID3D11Device, zone: Rect) -> windows::core::Result<ID3D11Tex
     record::out(texture)
 }
 
+/// Whether Windows draws whole frames or only what changed in them. Measured in the app at 20 frames a second: under a bar at the
+/// bottom the changes alone take the compositor from 1 to 4 points of the GPU to 0.3, in the closed notch's small frames they
+/// take it from 0.3 to 1. Sizes in between were not measured: half the monitor is a guess.
+fn render(frame: SizeInt32, monitor: SizeInt32) -> GraphicsCaptureDirtyRegionMode {
+    let area = |s: SizeInt32| i64::from(s.Width) * i64::from(s.Height);
+    if area(frame) * 2 >= area(monitor) { GraphicsCaptureDirtyRegionMode::ReportAndRender } else { GraphicsCaptureDirtyRegionMode::ReportOnly }
+}
+
 /// Where a frame for the page goes: its `seq` and the zone's rows.
 type Sink = Box<dyn Fn(u32, Arc<Vec<u8>>) + Send>;
 /// Called when the session has to stop on its own, with the reason for the page.
@@ -551,7 +559,7 @@ fn open(monitor: HMONITOR, zone: Rect, size: SizeInt32, every: i64, gen: u32, al
     session.SetIsBorderRequired(false).map_err(|_| "border-denied")?;
     session.SetMinUpdateInterval(TimeSpan { Duration: every }).map_err(failed)?;
     // Refused, the frames come whole, which reads the same.
-    let _ = session.SetDirtyRegionMode(GraphicsCaptureDirtyRegionMode::ReportAndRender);
+    let _ = session.SetDirtyRegionMode(render(size, content));
     let frames = Arc::new(Mutex::new(Frames {
         done: false,
         seq: 0,
@@ -744,7 +752,7 @@ impl Frames {
             return Ok(Step::Stop("monitor"));
         }
         let z = self.zone;
-        // A session's first frame is whole. After it a frame holds only its dirty regions, the rest of it is not the screen.
+        // A session's first frame is whole. After it a frame may hold only its dirty regions (`render`), the rest of it is not the screen.
         let parts = if self.last.is_empty() { vec![z] } else { dirty_parts(frame.DirtyRegions()?, z) };
         if parts.is_empty() {
             return Ok(Step::Skip);
@@ -913,6 +921,17 @@ mod tests {
         assert_eq!(clip(Rect { x: 100, y: 0, w: -50, h: 120 }, window, monitor), None);
         assert_eq!(clip(Rect { x: i32::MAX, y: 0, w: i32::MAX, h: 10 }, window, monitor), None);
         assert_eq!(clip(Rect { x: 2000, y: 0, w: 100, h: 100 }, window, monitor), None);
+    }
+
+    #[test]
+    fn only_frames_nearly_as_large_as_the_monitor_hold_the_changes_alone() {
+        let monitor = SizeInt32 { Width: 2880, Height: 1800 };
+        let mode = |w, h| render(SizeInt32 { Width: w, Height: h }, monitor);
+        // A bar at the bottom.
+        assert_eq!(mode(2880, 1800), GraphicsCaptureDirtyRegionMode::ReportAndRender);
+        // The closed notch, a bar at the top.
+        assert_eq!(mode(1740, 120), GraphicsCaptureDirtyRegionMode::ReportOnly);
+        assert_eq!(mode(2880, 120), GraphicsCaptureDirtyRegionMode::ReportOnly);
     }
 
     #[test]
