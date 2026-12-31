@@ -13,7 +13,7 @@
 //!   CLI (`agy -p /usage --output-format json`, tested with agy 1.3.3), so its login is never
 //!   read here. Starting the CLI takes a few seconds → 5 min cache.
 //! - Cursor: monthly requests via `cursor.com/api/usage` with the Cursor app's login.
-//! - OpenRouter, DeepSeek, Z.ai: credits, balance and coding-plan limits with an API key the
+//! - OpenRouter, DeepSeek, Z.ai, Kimi Code: credits, balance and coding-plan limits with an API key the
 //!   user saved in Credential Manager (see secrets.rs).
 //!
 //! Every provider shares one rule for 429 answers (usage_backoff.rs) and keeps its last good
@@ -49,7 +49,8 @@ fn cache_for(id: &str) -> Duration {
 }
 /// agy answers in about 6 s; after this it is killed.
 const AGY_TIMEOUT: Duration = Duration::from_secs(40);
-const PROVIDERS: &[&str] = &["claude", "codex", "gemini", "cursor", "openrouter", "deepseek", "zai"];
+const PROVIDERS: &[&str] = &["claude", "codex", "gemini", "cursor", "openrouter", "deepseek", "zai", "kimi"];
+const KIMI_KEY: &str = "usage.kimi";
 
 #[derive(Default)]
 pub struct UsageState {
@@ -72,6 +73,7 @@ fn key_name(id: &str) -> Option<&'static str> {
         "openrouter" => Some("ai.openrouter"),
         "deepseek" => Some("usage.deepseek"),
         "zai" => Some("usage.zai"),
+        "kimi" => Some(KIMI_KEY),
         "claude" => Some(CLAUDE_WEB_KEY),
         _ => None,
     }
@@ -180,7 +182,9 @@ async fn usage_one(id: &str, state: &UsageState) -> (Provider, bool) {
         "cursor" => fetch_cursor().await,
         "openrouter" => fetch_openrouter().await,
         "deepseek" => fetch_deepseek().await,
-        _ => fetch_zai().await,
+        "zai" => fetch_zai().await,
+        "kimi" => fetch_kimi().await,
+        _ => Err(Fail::new("failed")),
     };
     let now = now_ms();
     // A 429 starts or grows the pause; any other answer ends it.
@@ -218,7 +222,7 @@ async fn usage_one(id: &str, state: &UsageState) -> (Provider, bool) {
     (provider, stored)
 }
 
-/// Token counts per model from the local Claude Code and Codex logs (last 31 days).
+/// Token counts per model from local Claude Code, Codex, Kimi Code and DeepSeek Harness records (last 31 days).
 #[tauri::command]
 pub async fn usage_tokens(app: AppHandle) -> Result<logs::TokenReport, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -1122,6 +1126,111 @@ fn civil_year_month(days: i64) -> (i64, i64) {
     (yoe + era * 400 + i64::from(m <= 2), m)
 }
 
+/// Kimi Code membership quota (BrimDeck v1.3.3, ScriptProvider.cs and KimiUsage.cs).
+/// Console keys for the overseas service are tried there when the mainland service returns 401.
+async fn fetch_kimi() -> Result<Provider, Fail> {
+    let key = key(KIMI_KEY)?;
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::none())
+        .user_agent(concat!("Crest/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|_| Fail::new("failed"))?;
+    let request = |base: &str, path: &str| http.get(format!("{base}/{path}")).bearer_auth(&key);
+    let quota = |base: &str| request(base, "usages").header("Accept", "application/json").send();
+    let mut base = "https://api.kimi.com/coding/v1";
+    let mut res = quota(base).await.map_err(|_| Fail::new("offline"))?;
+    if res.status() == reqwest::StatusCode::UNAUTHORIZED {
+        base = "https://api.kimi.ai/coding/v1";
+        res = quota(base).await.map_err(|_| Fail::new("offline"))?;
+    }
+    check_key(&res)?;
+    let body: Value = res.json().await.map_err(|_| Fail::new("failed"))?;
+    let mut provider = parse_kimi(&body)?;
+    // This extra call only supplies the tier name; a valid usage response stands on its own.
+    if let Ok(me) = get_json(request(base, "me")).await {
+        provider.plan = me["user_level_name"].as_str().map(str::trim)
+            .filter(|name| !name.is_empty() && name.chars().count() <= 40).map(str::to_owned);
+    }
+    Ok(provider)
+}
+
+fn parse_kimi(body: &Value) -> Result<Provider, Fail> {
+    const FIVE_HOURS: u64 = 5 * 3600;
+    const WEEK: u64 = 7 * 86_400;
+    const MONTH: u64 = 30 * 86_400;
+    let mut provider = Provider::new("kimi");
+    let mut add = |kind: &str, secs: u64, ratio: f64, detail: &Value| {
+        if provider.windows.iter().any(|window| window.kind == kind) {
+            return;
+        }
+        let resets_at = ["reset_time", "resetTime", "resetAt", "reset_at"].into_iter()
+            .find_map(|field| kimi_reset(&detail[field]));
+        provider.windows.push(Window {
+            kind: kind.into(), used_percent: (ratio * 100.0).clamp(0.0, 100.0), resets_at, window_secs: Some(secs),
+        });
+    };
+    if let Some(usages) = body["usages"].as_object() {
+        // `limit_month_code` is part of the shared monthly total, not another quota row.
+        for (field, kind, secs) in [("limit_5h", "session", FIVE_HOURS), ("limit_7d", "weekly", WEEK), ("limit_month_total", "monthly", MONTH)] {
+            if let Some(detail) = usages.get(field) {
+                if let Some(ratio) = kimi_number(&detail["used_ratio"]) {
+                    add(kind, secs, ratio, detail);
+                }
+            }
+        }
+    } else {
+        let share = |detail: &Value| {
+            let limit = kimi_number(&detail["limit"]).filter(|n| *n > 0.0)?;
+            let used = kimi_number(&detail["used"]).or_else(|| kimi_number(&detail["remaining"]).map(|left| limit - left))?;
+            Some(used / limit)
+        };
+        for limit in body["limits"].as_array().into_iter().flatten() {
+            let window = &limit["window"];
+            let unit_secs = match window["timeUnit"].as_str() {
+                Some("TIME_UNIT_SECOND") => 1.0,
+                Some("TIME_UNIT_MINUTE") => 60.0,
+                Some("TIME_UNIT_HOUR") => 3600.0,
+                Some("TIME_UNIT_DAY") => 86_400.0,
+                _ => continue,
+            };
+            let Some(duration) = kimi_number(&window["duration"]) else { continue };
+            let secs = (duration * unit_secs).round() as u64;
+            let kind = match secs {
+                FIVE_HOURS => "session",
+                WEEK => "weekly",
+                MONTH | 2_678_400 => "monthly",
+                _ => continue,
+            };
+            if let Some(ratio) = share(&limit["detail"]) {
+                add(kind, secs, ratio, &limit["detail"]);
+            }
+        }
+        if let Some(ratio) = share(&body["usage"]) {
+            add("weekly", WEEK, ratio, &body["usage"]);
+        }
+    }
+    if provider.windows.is_empty() {
+        return Err("failed".into());
+    }
+    provider.windows.sort_by_key(|window| window.window_secs);
+    Ok(provider)
+}
+
+fn kimi_number(value: &Value) -> Option<f64> {
+    value.as_f64().or_else(|| value.as_str()?.trim().parse().ok()).filter(|n| n.is_finite())
+}
+
+fn kimi_reset(value: &Value) -> Option<u64> {
+    let timestamp = if let Some(epoch) = kimi_number(value) {
+        let ms = if epoch > 100_000_000_000.0 { epoch } else { epoch * 1000.0 };
+        jiff::Timestamp::from_millisecond(ms as i64).ok()?
+    } else {
+        value.as_str()?.parse::<jiff::Timestamp>().ok()?
+    };
+    u64::try_from(timestamp.as_millisecond()).ok().filter(|ms| *ms > 0)
+}
+
 // ---------- Disk cache ----------
 
 fn cache_path(app: &AppHandle) -> Option<PathBuf> {
@@ -1335,6 +1444,24 @@ mod tests {
         let got: Vec<_> = p.balances.iter().map(|b| (b.kind.as_str(), b.amount, b.currency.as_str())).collect();
         assert_eq!(got, [("account", 110.0, "CNY"), ("granted", 10.0, "CNY")]);
         assert_eq!(parse_deepseek(&json!({"balance_infos": []})).err().map(|e| e.code), Some("failed".into()));
+    }
+
+    #[test]
+    fn kimi_windows_accept_both_quota_shapes_and_ignore_unknown_limits() {
+        use serde_json::json;
+        let windows = super::parse_kimi(&json!({"usages":{
+            "limit_5h":{"used_ratio":0.25}, "limit_7d":{"used_ratio":"0.5"},
+            "limit_month_code":{"used_ratio":0.2}
+        }})).ok().unwrap().windows;
+        assert_eq!(windows.len(), 2);
+        assert_eq!(windows[0].used_percent, 25.0);
+        assert_eq!(windows[1].kind, "weekly");
+        let other = super::parse_kimi(&json!({"limits":[{
+            "window":{"duration":5,"timeUnit":"TIME_UNIT_HOUR"},
+            "detail":{"limit":20,"remaining":12}
+        }]}));
+        assert_eq!(other.ok().unwrap().windows[0].used_percent, 40.0);
+        assert!(super::parse_kimi(&json!({"limits":[]})).is_err());
     }
 
     #[test]
