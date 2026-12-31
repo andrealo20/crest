@@ -1,0 +1,307 @@
+@import "./surface.css";
+
+.desktop-widget-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  touch-action: none;
+}
+
+.desktop-widget-surface {
+  --desktop-glass-tint: rgb(15 21 31 / .20);
+  --desktop-glass-shadow: rgb(0 0 0 / .19);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+[data-theme="light"] .desktop-widget-surface {
+  --desktop-glass-tint: rgb(222 237 255 / .15);
+  --desktop-glass-shadow: rgb(18 35 61 / .14);
+}
+
+.desktop-widget-surface[data-glass-ink="light"] {
+  --color-label: #fcfcff;
+  --color-label-2: #e1e8f3;
+  --color-label-3: #b8c4d6;
+  --color-separator: rgb(255 255 255 / .19);
+  --color-fill-1: rgb(255 255 255 / .09);
+  --color-fill-2: rgb(255 255 255 / .16);
+  --color-fill-3: rgb(255 255 255 / .23);
+  --color-primary: #c2dfff;
+  --color-link: #9bd1ff;
+  --color-green: #77e69c;
+  --color-red: #ff989e;
+  --color-orange: #ffcf87;
+}
+
+.desktop-widget-surface[data-glass-ink="dark"] {
+  --color-label: #141a23;
+  --color-label-2: #263142;
+  --color-label-3: #424f65;
+  --color-separator: rgb(6 21 38 / .17);
+  --color-fill-1: rgb(6 21 38 / .07);
+  --color-fill-2: rgb(6 21 38 / .12);
+  --color-fill-3: rgb(6 21 38 / .18);
+  --color-primary: #0a3a70;
+  --color-link: #003978;
+  --color-green: #07502a;
+  --color-red: #8f142a;
+  --color-orange: #624200;
+}
+
+.desktop-widget-surface[data-glass-ink="light"]:has(.desktop-widget-glass:not([data-rendered])) {
+  text-shadow: 0 1px 3px rgb(0 0 0 / .8);
+}
+
+.desktop-widget-surface[data-glass-ink="dark"]:has(.desktop-widget-glass:not([data-rendered])) {
+  text-shadow: 0 1px 3px rgb(255 255 255 / .7);
+}
+
+.desktop-widget-glass,
+.desktop-widget-glass__fallback,
+.desktop-widget-glass__wallpaper,
+.desktop-widget-glass > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.desktop-widget-glass {
+  z-index: -1;
+  overflow: hidden;
+}
+
+.desktop-widget-glass__fallback {
+  transition: opacity .14s ease;
+}
+
+/* Keep the blurred wallpaper at full strength, even under a transparent tint. */
+.desktop-widget-glass__fallback::before,
+.desktop-widget-glass__fallback::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  opacity: var(--dw-opacity);
+}
+
+.desktop-widget-glass__fallback::before {
+  background: color-mix(in srgb, var(--color-notch) 85%, var(--color-label));
+}
+
+.desktop-widget-glass[data-live] .desktop-widget-glass__fallback::before {
+  background: rgb(var(--dw-glass) / .82);
+}
+
+.desktop-widget-glass__wallpaper {
+  background-repeat: no-repeat;
+  filter: blur(var(--dw-blur));
+}
+
+.desktop-widget-glass__fallback::after {
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / .12), transparent 42%),
+    var(--desktop-glass-tint);
+}
+
+.desktop-widget-glass > canvas {
+  opacity: 0;
+  transition: opacity .14s ease;
+}
+.desktop-widget-glass[data-rendered] > canvas { opacity: 1; }
+.desktop-widget-glass[data-rendered] .desktop-widget-glass__fallback { opacity: 0; }
+
+.desktop-widget-surface :is(button, input, textarea, select, a, ul, [data-no-drag]) {
+  touch-action: auto;
+}
+
+@media (forced-colors: active) {
+  .desktop-widget-surface {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .desktop-widget-glass { display: none; }
+}
+
+
+.desktop-widget-frame {
+  --dw-panel: rgb(28 30 36 / .95);
+  --dw-panel-label: #fafafa;
+  --dw-accent: #8ac3ff;
+  --dw-guide: color-mix(in srgb, var(--dw-accent) 65%, transparent);
+  --dw-danger: #ff736b;
+  --dw-glass: 18 24 34;
+  transition: filter .32s ease;
+}
+.desktop-widget-frame[data-theme="light"] {
+  --dw-panel: rgb(250 251 255 / .96);
+  --dw-panel-label: #17181c;
+  --dw-accent: #1577db;
+  --dw-danger: #d22620;
+  --dw-glass: 243 247 255;
+}
+.desktop-widget-frame[data-faded]:not(:hover) { filter: saturate(.2); }
+.desktop-widget-frame[data-paused] * { animation-play-state: paused !important; }
+.desktop-widget-frame[data-dragging] { cursor: grabbing; }
+.desktop-widget-frame[data-dragging] .dw-content { scale: 1.015; }
+/* The surface paints its own outline in one pass. A child border at the
+   same radius would lose its antialiased pixels to the overflow clip. */
+.desktop-widget-surface {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: outline-color .12s ease;
+}
+.desktop-widget-frame[data-dragging] .desktop-widget-surface::after {
+  transition: none;
+  opacity: 0;
+}
+.desktop-widget-frame[data-dragging] .desktop-widget-surface {
+  outline-color: color-mix(in srgb, var(--dw-accent) 44%, transparent);
+}
+.desktop-widget-frame[data-dragging]:is([data-x], [data-y]) .desktop-widget-surface {
+  outline-color: var(--dw-guide);
+}
+.desktop-widget-surface[data-glass-ink="light"]:has(.desktop-widget-glass[data-live]) {
+  text-shadow: 0 1px 3px rgb(0 0 0 / .45);
+}
+
+.dw-tools {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-end: 8px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  z-index: 5;
+  color: var(--dw-panel-label);
+  background-color: var(--dw-panel);
+  border-radius: 20px;
+  box-shadow: 0 2px 8px #0002, inset 0 0 0 1px #8882;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-3px) scale(.92);
+  transition: opacity .16s, transform .24s cubic-bezier(.2,.85,.25,1);
+}
+.dw-tools[hidden] { display: none; }
+.dw-content {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transition: scale .24s cubic-bezier(.22,.8,.23,1);
+}
+.desktop-widget-surface[data-morph] { transform-origin: 0 0; }
+.desktop-widget-surface[data-morph] .dw-content > :first-child,
+.desktop-widget-surface[data-morph="home"] {
+  width: var(--dw-home-width);
+  height: var(--dw-home-height);
+}
+/* Inside the larger viewport the compact card sits at its saved offset.
+   Both offsets go to zero in the same layout pass as the native resize. */
+.desktop-widget-surface[data-morph="home"],
+.desktop-widget-frame[data-resizing] .desktop-widget-surface {
+  left: clamp(0px, 100% - var(--dw-home-width), var(--dw-home-x));
+  top: clamp(0px, 100% - var(--dw-home-height), var(--dw-home-y));
+}
+.desktop-widget-frame[data-resizing] .desktop-widget-surface {
+  width: min(100%, var(--dw-home-width));
+  height: min(100%, var(--dw-home-height));
+}
+.desktop-widget-frame[data-resizing] .dw-tools,
+.desktop-widget-frame[data-resizing] .dw-resize::after { display: none; }
+.desktop-widget-frame[data-resizing] .dw-content { pointer-events: none; }
+.desktop-widget-surface[data-morph] .dw-content {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+}
+.desktop-widget-surface[data-morph] .dw-content > * { grid-area: 1 / 1; }
+.desktop-widget-surface[data-morph] .dw-tools { display: none; }
+.desktop-widget-surface[data-morph] .dw-resize,
+.desktop-widget-surface:has(.dw-folder[data-sorting]) .dw-resize { display: none; }
+.desktop-widget-surface .dw-resize {
+  position: absolute;
+  right: 3px;
+  z-index: 4;
+  bottom: 3px;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.desktop-widget-surface .dw-resize[data-axis="x"] { cursor: ew-resize; }
+.desktop-widget-surface .dw-resize[data-axis="y"] { cursor: ns-resize; }
+.dw-resize::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 13px;
+  height: 13px;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+  border-radius: 0 0 14px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+.desktop-widget-surface:hover .dw-resize::after { opacity: .6; }
+.dw-resize-label {
+  padding: 4px 9px;
+  background: var(--dw-panel);
+  border-radius: 12px;
+  color: var(--dw-panel-label);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.dw-resize-stage {
+  z-index: 9;
+  position: absolute;
+  inset: 6px;
+  pointer-events: none;
+}
+.dw-resize-guide {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: min(100%, var(--guide-width));
+  height: min(100%, var(--guide-height));
+  left: clamp(0px, 100% - var(--guide-width), var(--dw-home-x));
+  top: clamp(0px, 100% - var(--guide-height), var(--dw-home-y));
+  background: color-mix(in srgb, var(--dw-accent) 12%, transparent);
+  border: 1px solid var(--dw-guide);
+}
+.dw-popup .dw-command:focus-visible { outline: 1px solid var(--dw-accent); outline-offset: -1px; }
+.desktop-widget-frame:not([data-dragging]):is(:hover, :has(.dw-tools :focus-visible, .dw-tools [aria-expanded="true"])) .dw-tools {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.dw-tools > button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.dw-tools > button:hover, .dw-command:hover { background-color: var(--color-fill-2); }
+.dw-tools > button:last-of-type:hover { background: #eb504c; color: white; }
+.dw-tools > button:focus-visible { outline: 1px solid var(--dw-accent); }
+@media (hover: none) {
+  .desktop-widget-frame:not([data-dragging]) .dw-tools {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desktop-widget-frame, .desktop-widget-frame * { transition: none !important; animation: none !important; }
+}

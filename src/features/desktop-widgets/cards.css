@@ -1,0 +1,219 @@
+/* The desktop shell supplies the card's rounded surface and padding for its shadow. */
+.desktop-widget-surface[data-glass-ink="dark"] .desktop-card { --desktop-paper: #fafbff; --desktop-gpu: #8050cb; }
+.desktop-widget-surface[data-glass-ink="light"] .desktop-card { --desktop-paper: #273244; }
+.desktop-card {
+  --desktop-paper: color-mix(in srgb, var(--color-label) 11%, var(--color-elevated));
+  --desktop-card-muted: color-mix(in srgb, var(--color-label-2) 72%, var(--color-label));
+  --desktop-card-hover: var(--color-fill-2);
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+  padding: 12px 14px;
+  overflow: hidden;
+  color: var(--color-label);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+.desktop-card__heading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 650;
+}
+
+.desktop-card__heading-text,
+.desktop-card__sub,
+.desktop-music__content > strong,
+.desktop-calendar__event > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop-card__heading-text { flex: 1; }
+.desktop-card__heading--compact { height: 28px; padding-inline-end: 46px; }
+.desktop-card__heading--compact button { text-align: start; font-size: var(--text-footnote); cursor: pointer; }
+.desktop-card[data-size="s"] .desktop-weather .desktop-card__heading { padding-inline-end: 46px; }
+.desktop-card:not([data-size="s"]) > .desktop-card__heading,
+.desktop-card:not([data-size="s"]) :is(.desktop-notes, .desktop-music) > .desktop-card__heading { padding-inline-end: 50px; }
+.desktop-card__sub { font-size: var(--text-caption); color: var(--desktop-card-muted); }
+
+.desktop-card__button {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+
+.desktop-card :is(button, input, textarea):focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.desktop-card :is(input, textarea) { user-select: text; }
+.desktop-card__button:hover:not(:disabled) { background: var(--desktop-card-hover); }
+.desktop-card__button:disabled { opacity: .37; cursor: default; }
+
+.desktop-card__empty {
+  display: grid;
+  flex: 1 1 auto;
+  place-content: center;
+  margin: 0;
+  padding: 0 5px 6px;
+  color: var(--desktop-card-muted);
+  font-size: var(--text-footnote);
+  text-align: center;
+}
+
+.desktop-card[data-desktop-card="clock"] {
+  background: radial-gradient(ellipse at 24% 0%, #8198ff22, transparent 74%);
+}
+.desktop-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.desktop-clock__main {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 100%;
+}
+.desktop-clock__main > .desktop-card__sub { font-size: 12px; cursor: pointer; max-width: 100%; }
+.desktop-clock__main:has(+ .desktop-clock__zones) { width: 130px; }
+.desktop-clock__dial button { position: absolute; inset: 25%; border-radius: 50%; cursor: pointer; }
+.desktop-clock__zone, .desktop-clock__zones span, .desktop-clock__dial span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desktop-clock__zone { color: var(--color-link); font-size: 11px; line-height: 15px; font-weight: 600; }
+.desktop-clock__dial {
+  --dial: 122px;
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--dial);
+  height: var(--dial);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 42% 24%, var(--color-fill-2), var(--color-fill-1));
+  box-shadow: inset 0 0 0 1px var(--color-separator);
+}
+
+.desktop-clock__dial::after {
+  position: absolute;
+  inset: calc(50% - 3px) auto auto calc(50% - 3px);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-orange);
+  content: "";
+}
+
+.desktop-clock__tick {
+  position: absolute;
+  top: 5px;
+  left: calc(50% - .5px);
+  width: 1px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--desktop-card-muted);
+  transform-origin: center calc(var(--dial) / 2 - 5px);
+}
+
+.desktop-clock__tick:nth-child(3n + 1) { width: 2px; height: 7px; background: currentColor; }
+
+.desktop-clock__hand {
+  position: absolute;
+  bottom: 50%;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 36%;
+  transform-origin: center bottom;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.desktop-clock__hand--hour { left: calc(50% - 2px); width: 4px; height: 25%; }
+.desktop-clock__hand--second { left: calc(50% - .75px); width: 1.5px; height: 41%; background: var(--color-orange); }
+.desktop-clock__dial::before {
+  position: absolute;
+  inset: 5px;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from -.5deg, currentColor 0 1deg, transparent 1deg 6deg);
+  mask-image: radial-gradient(closest-side, transparent 93%, black 95%);
+  opacity: .4;
+  content: "";
+}
+.desktop-clock__dial span {
+  position: absolute;
+  inset: 62% 20% auto;
+  font-size: 10px;
+  color: var(--desktop-card-muted);
+}
+.desktop-clock__time {
+  font-size: 44px;
+  line-height: 1.1;
+  font-weight: 380;
+  letter-spacing: -.06em;
+  white-space: nowrap;
+}
+.desktop-clock__flip { display: flex; gap: 4px; }
+.desktop-clock__leaf { position: relative; width: 58px; height: 63px; perspective: 230px; }
+.desktop-clock__leaf b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 37px;
+  font-weight: 620;
+  background: var(--desktop-paper);
+}
+.desktop-clock__leaf .top { clip-path: inset(0 0 50%); z-index: 1; }
+.desktop-clock__leaf .bottom { clip-path: inset(50% 0 0); filter: brightness(.92); }
+.desktop-clock__leaf::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  z-index: 2;
+  background: var(--color-separator);
+}
+.desktop-clock__zones {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  flex: 1;
+  gap: 3px;
+  padding-top: 16px;
+}
+.desktop-clock__zones button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.desktop-clock__zones button:hover { background: var(--desktop-card-hover); }
+.desktop-clock__zones :is(svg, b) { flex: 0 0 auto; }
+.desktop-clock__zones b { margin-inline-start: auto; font-weight: 620; }
+.desktop-clock__zones span { color: var(--desktop-card-muted); }

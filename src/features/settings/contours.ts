@@ -109,6 +109,10 @@ export const FIELDS: Record<string, readonly [x: number, y: number, scale: numbe
   "taskbar-widgets": [55, 2, 2.9],
   "taskbar-apps": [31, 4, 2.2],
   "taskbar-look": [44, 36, 3.0],
+  "desktop-widgets": [16, 12, 3.2],
+  "desktop-look": [38, 27, 2.6],
+  "desktop-layout": [20, 42, 3.4],
+  "desktop-general": [5, 15, 2.4],
   search: [2, 48, 2.5],
 };
 

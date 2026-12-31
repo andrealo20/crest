@@ -1,0 +1,39 @@
+/* Gallery and desktop share one silhouette. Only the outer shell clips:
+   clipping the glass canvas and the colour layers again leaves a dark seam. */
+.desktop-widget-surface, .dw-preview-card, .dw-resize-guide {
+  --dw-radius: 22px;
+  border-radius: var(--dw-radius);
+  box-shadow: 0 1px 5px -1px var(--desktop-glass-shadow, #0003);
+}
+:is(.desktop-widget-surface, .dw-preview-card, .dw-resize-guide)[data-size="s"] { --dw-radius: 20px; }
+:is(.desktop-widget-surface, .dw-preview-card, .dw-resize-guide)[data-size="l"] { --dw-radius: 26px; }
+.desktop-widget-surface[data-morph="detail"] { --dw-radius: 28px; }
+
+/* CSS uses an exponent of 2^k. Match the cubic corner in the desktop lens
+   and preserve the circular fallback's inset at the corner's diagonal. */
+@supports (corner-shape: superellipse(1.58496)) {
+  .desktop-widget-surface, .dw-preview-card, .dw-resize-guide {
+    corner-shape: superellipse(1.58496);
+    border-radius: calc(var(--dw-radius) * 1.42);
+  }
+  .dw-content, .dw-folder { corner-shape: inherit; }
+}
+
+/* A still reflection for previews, full-bleed photos and software rendering.
+   With a live glass surface, the shader already supplies the reflection. */
+.desktop-widget-surface::after, .dw-preview-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow: var(--dw-rim);
+  mask-image: linear-gradient(135deg, #000, #0005 42%, #0005 58%, #000c);
+  opacity: .78;
+  transition: opacity .14s ease;
+}
+.desktop-widget-surface:has(.desktop-widget-glass[data-rendered]):not(:has(.desktop-photos[data-photo]))::after {
+  opacity: 0;
+}
