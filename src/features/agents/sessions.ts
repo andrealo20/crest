@@ -163,3 +163,7 @@ export function spanParts(ms: number): { d: number; h: number; m: number } {
 export function nextPollMs(previousEmpty: boolean, empty: boolean): number {
   return previousEmpty && empty ? 30_000 : 10_000;
 }
+
+export type AgentSource = "claude";
+export const AGENT_NAMES = { claude: "Claude Code" };
+export const agentLogo = (source: AgentSource) => source;

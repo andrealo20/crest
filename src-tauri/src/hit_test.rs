@@ -97,6 +97,8 @@ pub struct HitState {
     rect: Mutex<HitRect>,
     /// The pet's nest, while it shows.
     pet: Mutex<Option<HitRect>>,
+    // Two independent surfaces outside the shape. Neither should trigger hover-open.
+    accessories: Mutex<[Option<HitRect>; 2]>,
     /// While true (e.g. typing), the window stays clickable.
     pinned: Mutex<bool>,
     /// Set after show(): reapply click-through on the next poll.
@@ -136,6 +138,7 @@ impl HitState {
         let zoom = self.zoom();
         let mut zones = vec![self.rect.lock().unwrap().logical(zoom)];
         zones.extend(self.pet.lock().unwrap().map(|p| p.logical(zoom)));
+        zones.extend(self.accessories.lock().unwrap().iter().flatten().map(|p| p.logical(zoom)));
         Some(zones)
     }
 
@@ -157,6 +160,17 @@ fn apply_zones(_: &WebviewWindow, _: &HitState) {}
 #[tauri::command]
 pub fn set_hit_rect(rect: HitRect, window: WebviewWindow, state: State<'_, HitState>) {
     *state.rect.lock().unwrap() = rect;
+    apply_zones(&window, &state);
+}
+
+#[tauri::command]
+pub fn set_accessory_rect(slot: usize, rect: Option<HitRect>, window: WebviewWindow, state: State<'_, HitState>) {
+    let valid = |r: &HitRect| [r.x, r.y, r.w, r.h].iter().all(|v| v.is_finite()) && r.w > 0.0 && r.h > 0.0;
+    {
+        let mut zones = state.accessories.lock().unwrap();
+        let Some(zone) = zones.get_mut(slot) else { return };
+        *zone = rect.filter(valid);
+    }
     apply_zones(&window, &state);
 }
 
@@ -520,7 +534,9 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
             // Edge distance to the nearest hit zone, the other windows' too; a held button keeps the fast poll (drags,
             // triple click in focus mode).
             let pet = *state.pet.lock().unwrap();
-            let near = rect.distance(x, y).min(pet.map_or(f64::INFINITY, |p| p.distance(x, y))).min(zoned_near);
+            let [preview, bubble] = *state.accessories.lock().unwrap();
+            let near = [pet, preview, bubble].into_iter().flatten()
+                .fold(rect.distance(x, y).min(zoned_near), |d, p| d.min(p.distance(x, y)));
             far = !dragging && !was_down && near > FAR;
 
             if passthrough {
@@ -562,7 +578,14 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
             let (inside, on_pet) =
                 if (inside || on_pet) && (crate::display::covered(hwnd) || (dragging && window_moving())) { (false, false) } else { (inside, on_pet) };
             let held = *state.pinned.lock().unwrap();
-            let ignore = !inside && !on_pet && !held;
+            let on_accessory = preview.is_some_and(|p| p.contains(x, y)) || bubble.is_some_and(|b| {
+                let dx = 2.0 * (x - b.x) / b.w - 1.0;
+                let dy = 2.0 * (y - b.y) / b.h - 1.0;
+                dx * dx + dy * dy <= 1.0
+            });
+            #[cfg(windows)]
+            let on_accessory = on_accessory && !crate::display::covered(hwnd) && !(dragging && window_moving());
+            let ignore = !inside && !on_pet && !on_accessory && !held;
             // The app in front is noted as the pointer comes on, and followed while it rests there: a pinned notch pastes into the one
             // in front by then. Not while the page holds the notch open: Windows Hello's dialog is in front then.
             let came = (on_pet && !last_on_pet) || (inside && last_inside != Some(true));
@@ -578,7 +601,7 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
             // Only call on change: every call goes through the event loop.
             if last_ignore != Some(ignore) {
                 #[cfg(windows)]
-                let_through(&window, hwnd, ignore, last_ignore, inside || on_pet);
+                let_through(&window, hwnd, ignore, last_ignore, inside || on_pet || on_accessory);
                 #[cfg(not(windows))]
                 let _ = window.set_ignore_cursor_events(ignore);
                 last_ignore = Some(ignore);

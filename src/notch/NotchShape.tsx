@@ -30,6 +30,8 @@ interface Props {
   plus?: boolean;
   /** The closed fill instead of the closed notch's: the line's own colour (collapsed.ts lineFill). */
   fill?: string;
+  preview?: ReactNode;
+  accessory?: (width: MotionValue<number>, height: MotionValue<number>) => ReactNode;
   children?: ReactNode;
 }
 
@@ -42,7 +44,7 @@ interface Props {
  * re-render per frame. Animations are interruptible and keep their velocity
  * (important when hovering in and out quickly).
  */
-export function NotchShape({ geometry, transition, elevated, edge = "top", thin = false, glass = "off", look = "panel", top, hangs, hud = false, plus = false, fill, children }: Props) {
+export function NotchShape({ geometry, transition, elevated, edge = "top", thin = false, glass = "off", look = "panel", top, hangs, hud = false, plus = false, fill, preview, accessory, children }: Props) {
   const w = useMotionValue(geometry.w);
   const h = useMotionValue(geometry.h);
   const r = useMotionValue(geometry.r);
@@ -102,6 +104,8 @@ export function NotchShape({ geometry, transition, elevated, edge = "top", thin 
         ["--shape" as string]: glass === "shown" && (elevated || look === "closed") ? "transparent" : elevated ? "var(--color-notch)" : (fill ?? "var(--notch-closed)"),
       }}
     >
+      {accessory?.(wPx, hPx)}
+      {preview}
       {/* Under the ears and the shadow like the shape's own colour, so its ears crossfade with --shape too. */}
       {glass !== "off" && <GlassLayer mode={glass} look={look} w={wPx} h={hPx} r={r} ear={ear} rt={rt} top={top} target={geometry} hangs={hangs} hud={hud} plus={plus} />}
       <motion.span

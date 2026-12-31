@@ -6,6 +6,11 @@ const ALL: Record<UsageId, true> = { claude: true, codex: true, gemini: true, cu
 /** Every source in its default order. */
 export const USAGE_IDS = Object.keys(ALL) as UsageId[];
 
+export const AGENT_LINGER_SECONDS = [10, 30, 60, 90, "never"] as const;
+export type AgentLingerSeconds = (typeof AGENT_LINGER_SECONDS)[number];
+export const AGENT_COMPLETION_NOTICE_SECONDS = [3, 6, 9] as const;
+export const AGENT_ACTION_NOTICE_SECONDS = [6, 12, 18] as const;
+
 export interface UsageCards {
   /** Order of the cards (and rings); every id once. Which are shown is `settings.usage`. */
   order: UsageId[];
@@ -17,9 +22,19 @@ export interface UsageCards {
   forecast: boolean;
   /** A notice in the closed notch when a limit that stood high resets (reset.ts). Off by default. */
   notifyReset: boolean;
+  /** Live badges and notices are independent of the Agents toolbar entry. */
+  agentActivityEnabled: boolean;
+  /** Seconds the agent stays visible after work ends, or until Crest restarts. */
+  agentLingerSeconds: AgentLingerSeconds;
+  /** How long task completion text stays in the closed notch, independently of the agent icon. */
+  agentCompletionNoticeSeconds: (typeof AGENT_COMPLETION_NOTICE_SECONDS)[number];
+  /** Maximum time for an approval or input notice while it still needs attention. */
+  agentActionNoticeSeconds: (typeof AGENT_ACTION_NOTICE_SECONDS)[number];
 }
 
-export const USAGE_CARDS_DEFAULTS: UsageCards = { order: [...USAGE_IDS], names: {}, prices: {}, forecast: true, notifyReset: false };
+export const USAGE_CARDS_DEFAULTS: UsageCards = { order: [...USAGE_IDS], names: {}, prices: {}, forecast: true, notifyReset: false,
+  agentActivityEnabled: false, agentLingerSeconds: 60, agentCompletionNoticeSeconds: 6, agentActionNoticeSeconds: 12,
+};
 
 export const NAME_MAX = 32;
 
@@ -34,7 +49,11 @@ export function normalizeCards(saved: Partial<UsageCards> | null | undefined): U
   }
   const prices: UsageCards["prices"] = {};
   for (const [model, p] of Object.entries(saved?.prices ?? {})) if (model.trim() && validPrices(p)) prices[normalizeModel(model)] = p;
-  return { order, names, prices, forecast: saved?.forecast !== false, notifyReset: saved?.notifyReset === true };
+  const agentLingerSeconds = AGENT_LINGER_SECONDS.find((seconds) => seconds === saved?.agentLingerSeconds) ?? USAGE_CARDS_DEFAULTS.agentLingerSeconds;
+  const agentCompletionNoticeSeconds = AGENT_COMPLETION_NOTICE_SECONDS.find((seconds) => seconds === saved?.agentCompletionNoticeSeconds) ?? USAGE_CARDS_DEFAULTS.agentCompletionNoticeSeconds;
+  const agentActionNoticeSeconds = AGENT_ACTION_NOTICE_SECONDS.find((seconds) => seconds === saved?.agentActionNoticeSeconds) ?? USAGE_CARDS_DEFAULTS.agentActionNoticeSeconds;
+  return { agentActivityEnabled: saved?.agentActivityEnabled === true, agentLingerSeconds, agentCompletionNoticeSeconds, agentActionNoticeSeconds,
+    order, names, prices, forecast: saved?.forecast !== false, notifyReset: saved?.notifyReset === true };
 }
 
 /** The enabled sources in card order. */

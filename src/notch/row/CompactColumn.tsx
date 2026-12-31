@@ -1,3 +1,6 @@
+import { useAgentActivityBadges, useAgentNotice } from "../../features/agents/activity-store";
+import { AGENT_ACTIVITY_SIZE, AgentActivityBadge } from "../../features/agents/AgentActivityBadge";
+import { AgentNoticeButton, agentNoticeLabel } from "./AgentNotice";
 // Translated from BrimDeck (Apache-2.0, github.com/MoFeng2223/BrimDeck), src/BrimDeck/MainWindow.CompactColumn.cs.
 import { useEffect, useId, useLayoutEffect, type ReactNode } from "react";
 import { motion } from "motion/react";
@@ -92,7 +95,8 @@ function useNoticeLine(hidden: boolean, refusal: PowerRefusal | null): Line | nu
   const powerMark = !!scheduledPower && !!powerWarning && !powerWarning.final && rec.phase === "idle";
   // A hidden notch is out only for the notice that brought it out, so the translation waits there too,
   // unless alerts bring the notch out anyway (NoticeLayer.tsx).
-  const kind = topNotice({ recording: rec.phase !== "idle", power: powerFinal, timer: finished, ask: !!ask, translate: !!translate && !presenting && (!hidden || alertsRevealNow()), saved: false, download: false, status: !!status, notice: !!pop, quota: false, track: false, refused: !!refusal, calendar: false, reminder: due.length > 0, breaks: false, water: false, whatsnew: false }, powerFinal, hidden);
+  const agent = useAgentNotice();
+  const kind = topNotice({ agent: !!agent && !presenting && !hidden, recording: rec.phase !== "idle", power: powerFinal, timer: finished, ask: !!ask, translate: !!translate && !presenting && (!hidden || alertsRevealNow()), saved: false, download: false, status: !!status, notice: !!pop, quota: false, track: false, refused: !!refusal, calendar: false, reminder: due.length > 0, breaks: false, water: false, whatsnew: false }, powerFinal, hidden);
   // The translation's clock runs only while its icon is the line on show, as the card's does on the top
   // edge; unmounting (the panel opened over it, a fullscreen app hid the notch) holds it too.
   const translateShown = kind === "translate" && !powerMark;
@@ -105,6 +109,10 @@ function useNoticeLine(hidden: boolean, refusal: PowerRefusal | null): Line | nu
     const info = powerButtonInfo(scheduledPower.action);
     const Icon = info.icon;
     return line("notice-power-mark", () => <button aria-label={t("Planen: {action}", { action: info.label })} className="pointer-events-auto flex items-center justify-center text-orange" onClick={() => openOn("overview")}><Icon size={NOTICE_ICON} weight="bold" /></button>);
+  }
+  if (kind === "agent" && agent) {
+    return { id: "notice-agent", w: AGENT_ACTIVITY_SIZE, h: AGENT_ACTIVITY_SIZE,
+      draw: () => <AgentNoticeButton notice={agent} label={agentNoticeLabel(agent)} size={NOTICE_ICON} /> };
   }
   if (kind === "recording") {
     // Stacked: dot, time, pause or resume, stop. The width is the time's, measured with zeros so it only changes with a new digit.
@@ -291,6 +299,9 @@ export function CompactColumn({ parts, room, onSize, hidden, refusal }: { parts:
   const h12 = s.units.clock === "12";
 
   const fixed: Line[] = [];
+  const badge = useAgentActivityBadges().claude;
+  if (parts && !notice && badge) fixed.push({ id: "agent", w: AGENT_ACTIVITY_SIZE, h: AGENT_ACTIVITY_SIZE,
+    draw: () => <AgentActivityBadge source="claude" {...badge} /> });
   const readingLines: Line[] = [];
   let ringsAt = -1;
   if (np && (playing || !s.music.hideWhenPaused.cover)) fixed.push({ id: "cover", w: 20, h: 20, draw: () => <LiveArtwork artwork={np.artwork} /> });

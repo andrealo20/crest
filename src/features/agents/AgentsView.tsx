@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { selectedSession } from "./activity-store";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowClockwise, Check, Copy, Robot, WarningCircle } from "../../ui/iconset";
 import { content, spin } from "../../design/motion";
@@ -93,6 +94,8 @@ export function AgentsView() {
     window.setTimeout(() => setCopied((c) => (c?.key === s.key ? null : c)), 1600);
   };
 
+  const chosen = selectedSession.use();
+  useEffect(() => () => selectedSession.set(null), []);
   const actions = (
     <HeaderActions>
       <HeaderButton label={t("Aktualisieren")} onClick={refreshAgentsNow}>
@@ -135,7 +138,8 @@ export function AgentsView() {
   }
 
   const waiting = sessions.filter((s) => s.phase === "waiting").length;
-  const shown = sessions.slice(0, SHOWN);
+  const selected = sessions.find((s) => s.key === chosen);
+  const shown = selected ? [selected, ...sessions.filter((s) => s !== selected)].slice(0, SHOWN) : sessions.slice(0, SHOWN);
   const more = sessions.length - shown.length + skipped;
   return (
     <motion.div className="flex h-full flex-col gap-2 px-4 pt-1 pb-3" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: content.enter }}>

@@ -1,3 +1,6 @@
+import { AgentPreview } from "../features/agents/AgentPreview";
+import { enterAgent, enterPreview, leaveAgent } from "../features/agents/preview-hover";
+import { openAgent, useAgentActivityMonitor } from "../features/agents/activity-store";
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, animate, frame, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls, type MotionValue, type Transition } from "motion/react";
 import { GearSix, PushPin } from "../ui/iconset";
@@ -145,7 +148,8 @@ export function Notch() {
   const visible = useMemo(() => toolSettings.filter((t) => t.enabled || (scheduled && t.id === "overview") || (selPanel && t.id === "translate")).map((t) => findTab(t.id)).filter((t): t is NotchTab => !!t), [toolSettings, installed, scheduled, selPanel]);
   const { tabId } = nav.use();
   // Hidden tool active (e.g. just disabled) → first visible one.
-  const tab = pageTabs.find((t) => t.id === tabId) ?? visible.find((t) => t.id === tabId) ?? visible[0] ?? tabs[0];
+  const activityOn = settings.use((s) => s.setup.done && s.aiUsage.agentActivityEnabled);
+  const tab = (activityOn && tabId === "agents" ? findTab("agents") : undefined) ?? pageTabs.find((t) => t.id === tabId) ?? visible.find((t) => t.id === tabId) ?? visible[0] ?? tabs[0];
   // Header actions follow the tool on screen (header.tsx).
   useLayoutEffect(() => {
     activeTool.set(tab.id);
@@ -185,7 +189,14 @@ export function Notch() {
   useEffect(() => {
     if (isNative && !settings.get().setup.done) navigate(setupTab.id);
   }, []);
-  useEffect(() => onNativeHoverAt((x, y) => (pointed.current = { tool: partTargetRef.current({ clientX: x, clientY: y }), notice: noticeAt(x, y), at: Date.now() })), []);
+  useEffect(() => onNativeHoverAt((x, y) => {
+    pointed.current = { tool: partTargetRef.current({ clientX: x, clientY: y }), notice: noticeAt(x, y), at: Date.now() };
+    const el = document.elementFromPoint(x, y);
+    const badge = el?.closest<HTMLElement>("[data-agent-activity-badge]");
+    if (badge) enterAgent(badge);
+    else if (el?.closest("[data-agent-preview]")) enterPreview();
+    else leaveAgent();
+  }), []);
   onOpening.current = () => {
     // `status` still open: closed and opened again before a render (two events in one task), so the effect below has not seen it close.
     const resumed = status === "open" || Date.now() - closedAt.current < RESUME_MS;
@@ -273,6 +284,7 @@ export function Notch() {
   const [windowHidden, setWindowHidden] = useState(false);
   useEffect(() => windowShell.onHidden(setWindowHidden), []);
   // Rust hides the window: out for a notice or not, no click reaches it.
+  useAgentActivityMonitor(activityOn && !presenting && !windowHidden && !hiddenForFullscreen && !focus && !idleLine);
   const outOfSight = windowHidden || hiddenForFullscreen;
   // In sight the refusal stays until Overview has told it; a hidden notch comes out for it, and shows it, only as long as a warning.
   const [refusedOut, setRefusedOut] = useState(false);
@@ -555,6 +567,7 @@ export function Notch() {
   // two was lost. They read this render's values.
   const latest = useRef({ status, tab, overridden, w: size.w, openOn });
   latest.current = { status, tab, overridden, w: size.w, openOn };
+  useEffect(() => openAgent.subscribe(() => latest.current.openOn("agents")), []);
   // Shortcut: opening takes focus (Esc, typing), closing gives it back.
   useEffect(() => onShortcut(() => toggle() === "open" && keyboardFocus(true)), [toggle]);
   useEffect(
@@ -770,6 +783,12 @@ export function Notch() {
         onWheel={onWheel}
       >
         <NotchShape
+          preview={activityOn && (
+            <div data-theme-ink className="contents" style={{ ...closedInk, ...closedGlass }}>
+              <AgentPreview edge={edge} glass={!!closedGlass}
+                enabled={showRow && !windowHidden && !presenting && !drag.dragging && !noticeOut} />
+            </div>
+          )}
           geometry={shape}
           transition={transition}
           elevated={status === "open"}

@@ -11,7 +11,7 @@ import { t } from "../../i18n";
 import { SearchedContext } from "../settings/searchIndex";
 import { SecretRow } from "../settings/SettingsView";
 import { NAME_MAX } from "./cards";
-import { ForecastSettings } from "./ForecastSettings";
+import { AgentDisplaySettings, ForecastSettings } from "./ForecastSettings";
 import { refreshUsage } from "./store";
 
 const WINGET_AGY = "winget install --id Google.AntigravityCLI -e";
@@ -257,6 +257,7 @@ export function UsageSettings() {
         </Group>
       )}
       <ForecastSettings />
+      <AgentDisplaySettings />
     </>
   );
 }
