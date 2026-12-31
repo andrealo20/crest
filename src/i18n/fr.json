@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "Les boutons de la souris contrôlent la musique",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "Sur un espace vide : le bouton du milieu lance ou met en pause, les boutons latéraux passent à la piste précédente ou suivante",
  "Akkustand in Prozent": "Pourcentage de la batterie",
+  "Peripheriestatus": "État des périphériques",
+  "Keine Peripheriegeräte erkannt": "Aucun périphérique détecté",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "À côté de la batterie dans État et dans la version Classique du widget Batterie",
  "Lautstärke: {n} %": "Volume : {n} %",
  "{name} spielt keinen Ton ab": "{name} ne joue aucun son",

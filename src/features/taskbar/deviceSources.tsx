@@ -1,6 +1,6 @@
 // The notch's sources of the bar's Device batteries and Temperatures widgets, which feed.tsx runs while the widget is on the bar.
 
-import { useBtBatteries } from "../../notch/row/parts/BtPart";
+import { useBtBatteries } from "../peripherals/store";
 import { settings } from "../../settings/store";
 import { system } from "../system/store";
 import { tempsFeed } from "../system/thermals";

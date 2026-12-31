@@ -2113,6 +2113,8 @@
 "Maustasten steuern die Musik": "滑鼠按鍵控制音樂",
 "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "在空白處：中鍵播放或暫停，側鍵切換上一首和下一首",
 "Akkustand in Prozent": "電池百分比",
+  "Peripheriestatus": "周邊裝置狀態",
+  "Keine Peripheriegeräte erkannt": "未偵測到周邊裝置",
 "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "顯示於「狀態」電池旁，以及電池小工具的「經典」樣式中",
 "Lautstärke: {n} %": "音量：{n}%",
 "{name} spielt keinen Ton ab": "{name} 未播放音訊",

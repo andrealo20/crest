@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "Los botones del ratón controlan la música",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "En un espacio vacío: el botón central reproduce o pausa, los laterales van a la pista anterior y a la siguiente",
  "Akkustand in Prozent": "Porcentaje de batería",
+  "Peripheriestatus": "Estado de los periféricos",
+  "Keine Peripheriegeräte erkannt": "No se detectaron periféricos",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Junto a la batería en Estado y en la versión Clásica del widget Batería",
  "Lautstärke: {n} %": "Volumen: {n} %",
  "{name} spielt keinen Ton ab": "{name} no reproduce sonido",

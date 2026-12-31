@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "Mouse buttons control the music",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "On empty space: the middle button plays or pauses, the side buttons go to the previous and next track",
  "Akkustand in Prozent": "Battery percentage",
+  "Peripheriestatus": "Peripheral status",
+  "Keine Peripheriegeräte erkannt": "No peripherals detected",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Beside the battery in Status and in the Battery widget's Classic version",
  "Lautstärke: {n} %": "Volume: {n} %",
  "{name} spielt keinen Ton ab": "{name} plays no sound",

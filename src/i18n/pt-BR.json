@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "Os botões do mouse controlam a música",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "Em um espaço vazio: o botão do meio reproduz ou pausa, os laterais vão para a faixa anterior e a próxima",
  "Akkustand in Prozent": "Porcentagem da bateria",
+  "Peripheriestatus": "Status dos periféricos",
+  "Keine Peripheriegeräte erkannt": "Nenhum periférico detectado",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Ao lado da bateria no Status e na versão Clássica do widget Bateria",
  "Lautstärke: {n} %": "Volume: {n} %",
  "{name} spielt keinen Ton ab": "{name} não está reproduzindo som",

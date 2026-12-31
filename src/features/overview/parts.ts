@@ -1,17 +1,17 @@
 // Overview's parts (OverviewView.tsx), each behind a switch in Settings > Tools, To-dos and Overview (#76), and the height they take. Pure.
 // The quote and the web search line keep their own settings (productivity.quotes, productivity.search).
 
-export const OVERVIEW_PARTS = ["clock", "weather", "activity", "focus", "awake", "volume", "brightness", "controls", "recycle"] as const;
+export const OVERVIEW_PARTS = ["clock", "weather", "activity", "focus", "awake", "volume", "brightness", "controls", "recycle", "peripherals"] as const;
 export type OverviewPart = (typeof OVERVIEW_PARTS)[number];
 export type OverviewParts = Record<OverviewPart, boolean>;
 
 /** The Recycle Bin's row (#123) is new and can empty the bin: off until switched on. */
-export const OVERVIEW_PARTS_DEFAULT: OverviewParts = { clock: true, weather: true, activity: true, focus: true, awake: true, volume: true, brightness: true, controls: true, recycle: false };
+export const OVERVIEW_PARTS_DEFAULT: OverviewParts = { clock: true, weather: true, activity: true, focus: true, awake: true, volume: true, brightness: true, controls: true, recycle: false, peripherals: false };
 
 /** The row of tiles, which a Mac does not show (no backend there yet). */
 export const TILES = ["focus", "awake", "volume"] as const satisfies readonly OverviewPart[];
-/** The parts a Mac or Linux never shows, nor lists in Settings: the tiles and the Recycle Bin (taskbar/recycle.rs is Windows' only). */
-export const WINDOWS_ONLY: readonly OverviewPart[] = [...TILES, "recycle"];
+/** The parts a Mac or Linux never shows, nor lists in Settings: the tiles on Mac, the Recycle Bin and USB devices on both. */
+export const WINDOWS_ONLY: readonly OverviewPart[] = [...TILES, "recycle", "peripherals"];
 /** The Recycle Bin's row (h-11) and the gap above it. */
 export const RECYCLE_ROW = 54;
 

@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "أزرار الماوس تتحكم في الموسيقى",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "على مساحة فارغة: الزر الأوسط للتشغيل أو الإيقاف المؤقت، والزران الجانبيان للمقطع السابق والتالي",
  "Akkustand in Prozent": "نسبة البطارية",
+  "Peripheriestatus": "حالة الأجهزة الطرفية",
+  "Keine Peripheriegeräte erkannt": "لم يتم اكتشاف أجهزة طرفية",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "بجانب البطارية في الحالة وفي النسخة الكلاسيكية من أداة البطارية",
  "Lautstärke: {n} %": "مستوى الصوت: {n} %",
  "{name} spielt keinen Ton ab": "{name} لا يشغّل أي صوت",

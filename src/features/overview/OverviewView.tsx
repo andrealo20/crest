@@ -2,7 +2,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CaretDown, Coffee, Eye, EyeSlash, Moon, MusicNoteSimple, SkipForward, Timer } from "../../ui/iconset";
 import { DiscordLogo } from "../../ui/brands";
-import { isMac, noWinApis } from "../../platform/native";
+import { isNotchWindow } from "../../lib/windowKind";
+import { usePeripherals } from "../peripherals/store";
+import { PeripheralsCard, peripheralsHeight } from "./PeripheralsCard";
+import { isMac, isNative, noWinApis } from "../../platform/native";
 import { content, springs } from "../../design/motion";
 import { HeaderActions, HeaderButton } from "../../notch/header";
 import { navigate } from "../../notch/nav";
@@ -79,8 +82,11 @@ export function OverviewView() {
   // Windows only (taskbar/recycle.rs); its row is counted in the tab's size (parts.ts overviewHeight), as it shows before the count is in.
   const recycleOn = parts.recycle && !noWinApis;
   const [bin, reloadBin] = useRecycle(recycleOn);
+  const peripheralsOn = isNative && isNotchWindow && !noWinApis && parts.peripherals;
+  const devices = usePeripherals(peripheralsOn)?.filter((device) => device.connected || device.transport === "receiver") ?? null;
+  const deviceHeight = peripheralsOn ? peripheralsHeight(devices?.length ?? 0) + 10 : 0;
   // The list gets the rows left under the window's maximum (it scrolls past them).
-  const others = (bright !== null ? BRIGHTNESS_ROW : 0) + (quick || scheduled || refused ? CONTROLS_ROW : 0);
+  const others = deviceHeight + (bright !== null ? BRIGHTNESS_ROW : 0) + (quick || scheduled || refused ? CONTROLS_ROW : 0);
   const rows = overviewDrawerRows({
     // The mixer's drawer waits for its first list: it would open on an empty row and then grow.
     drawer: drawer === "mixer" && !mix.ready ? null : drawer,
@@ -105,7 +111,7 @@ export function OverviewView() {
   useEffect(() => () => requestSize("overview", null), []);
 
   return (
-    <div className="@container flex h-full flex-col gap-2.5 px-4 pt-1 pb-3">
+    <div className="@container flex h-full flex-col gap-2.5 px-4 pt-1 pb-3 [scrollbar-width:none]" style={{ overflowY: peripheralsOn ? "auto" : undefined }}>
       <HeaderActions>
         <HeaderButton label={presenting ? t("Präsentationsmodus beenden") : t("Präsentationsmodus")} active={presenting} onClick={togglePresentation}>
           {presenting ? <EyeSlash size={14} weight="fill" /> : <Eye size={14} weight="bold" />}
@@ -132,6 +138,7 @@ export function OverviewView() {
         </div>
       )}
       {recycleOn && <RecycleRow bin={bin} reload={reloadBin} />}
+      {peripheralsOn && <PeripheralsCard devices={devices} />}
       {quotes && <QuoteLine />}
       {search !== "off" && <SearchLine engine={search} />}
     </div>

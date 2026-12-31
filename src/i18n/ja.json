@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "マウスのボタンで音楽を操作",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "空いている場所では、中ボタンで再生/一時停止、サイドボタンで前の曲と次の曲へ",
  "Akkustand in Prozent": "バッテリー残量（%）",
+  "Peripheriestatus": "周辺機器の状態",
+  "Keine Peripheriegeräte erkannt": "周辺機器が検出されませんでした",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "ステータスとバッテリーウィジェットのクラシック版で、バッテリーの横に表示",
  "Lautstärke: {n} %": "音量: {n} %",
  "{name} spielt keinen Ton ab": "{name} は音を再生していません",

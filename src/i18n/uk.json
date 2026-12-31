@@ -2113,6 +2113,8 @@
  "Maustasten steuern die Musik": "Кнопки миші керують музикою",
  "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "На вільному місці: середня кнопка вмикає відтворення або паузу, бічні перемикають на попередній і наступний трек",
  "Akkustand in Prozent": "Відсоток заряду батареї",
+  "Peripheriestatus": "Стан периферійних пристроїв",
+  "Keine Peripheriegeräte erkannt": "Периферійних пристроїв не виявлено",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Поруч із батареєю в «Статусі» та в класичній версії віджета батареї",
  "Lautstärke: {n} %": "Гучність: {n} %",
  "{name} spielt keinen Ton ab": "{name} не відтворює звук",

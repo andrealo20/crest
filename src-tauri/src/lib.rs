@@ -71,6 +71,8 @@ mod notices;
 mod notify_wire;
 #[cfg(windows)]
 mod osd;
+#[cfg(windows)]
+mod peripherals;
 mod picker;
 mod plugins;
 #[cfg(windows)]
@@ -919,6 +921,8 @@ pub fn run() {
             #[cfg(windows)]
             taskbar::bluetooth::taskbar_bt_devices,
             #[cfg(windows)]
+            peripheral_usb_devices,
+            #[cfg(windows)]
             taskbar::pins::taskbar_import_pins,
             #[cfg(windows)]
             taskbar::pins::taskbar_windows_pins,
@@ -1235,6 +1239,16 @@ fn on_exit(app: &AppHandle) {
 /// Window that was in the foreground before the shortcut opened the notch.
 #[derive(Default)]
 struct FocusState(Mutex<isize>);
+
+/// USB devices and their reported batteries come from the notch's overview and status row.
+#[cfg(windows)]
+#[tauri::command]
+async fn peripheral_usb_devices(window: WebviewWindow, read_battery: bool) -> Result<Vec<peripherals::UsbDevice>, String> {
+    if window.label() != "notch" {
+        return Err("access denied".to_string());
+    }
+    quick::blocking(move || peripherals::usb_devices(read_battery)).await?
+}
 
 /// Opened via shortcut → take focus (for Esc/typing).
 /// Closed → give focus back to the previous app, otherwise typing goes nowhere. The same when `kept` open with Behind on, which puts it
