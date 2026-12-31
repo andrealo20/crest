@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { askNotch } from "../../lib/tauriTransport";
 import { isNotchWindow } from "../../lib/windowKind";
+import { awakeIds, desktopWidgets, readsWidgetData, sleepingWidgets } from "../desktop-widgets/store";
 import { createStore } from "../../lib/store";
 import { barParts } from "../../notch/row/visibility";
 import { fetchCalendar, openMeetingLink, type CalendarData, type CalendarEvent } from "../../platform/services";
@@ -27,7 +28,7 @@ const LOCAL_KEY = "notch:calendar-events";
 export const calendar = createStore<{ data: CalendarData | null; error: string | null; loading: boolean }>({ data: null, error: null, loading: false });
 
 /** Local events created in Crest, persisted in localStorage (`notch:calendar-events`) so they work offline and enter backups. */
-export const localEvents = createStore<StoredLocalEvent[]>([], { persist: "calendar-events" });
+export const localEvents = createStore<StoredLocalEvent[]>([], readsWidgetData("calendar") ? { persist: "calendar-events" } : {});
 localEvents.set((saved) => normalizeStoredLocalEvents(saved));
 
 /** Materialized local events in the current local time zone. */
@@ -210,7 +211,7 @@ function apply() {
   const s = settings.get();
   const key = JSON.stringify(s.calendar.sources);
   // The Day timeline draws the events too, on the bar and in the closed row.
-  const wanted = (toolOn() || barParts.get().includes("calendar") || barParts.get().includes("timeline") || s.closed.parts.timeline) && s.calendar.sources.length > 0;
+  const wanted = (toolOn() || awakeIds("calendar").length > 0 || barParts.get().includes("calendar") || barParts.get().includes("timeline") || s.closed.parts.timeline) && s.calendar.sources.length > 0;
   if (key !== lastSources) {
     // Added, edited or removed: fetch at once (an empty list also clears Rust's cache file).
     lastSources = key;
@@ -231,6 +232,8 @@ export function startCalendar() {
   apply();
   settings.subscribe(apply);
   barParts.subscribe(apply);
+  desktopWidgets.subscribe(apply);
+  sleepingWidgets.subscribe(apply);
   calendar.subscribe(schedule);
   localEvents.subscribe(schedule);
 }

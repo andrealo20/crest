@@ -18,6 +18,8 @@ registerHooks({
 
 export const createStore = <T>(initial: T) => makeStore(initial, null);
 export const isNotchWindow = true;
+export const awakeIds = () => [], readsWidgetData = () => true;
+export const desktopWidgets = createStore({}), sleepingWidgets = createStore(new Set());
 export const askNotch = () => {}, openMeetingLink = () => Promise.resolve();
 export const useEffect = (effect: () => void) => effect(), useMemo = <T>(make: () => T) => make();
 export const barParts = makeStore<string[]>([], null);

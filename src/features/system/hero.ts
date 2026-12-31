@@ -83,6 +83,10 @@ export const MARKS: Record<string, readonly [lobes: number, amplitude: number]> 
   "taskbar-widgets": [8, 0.11],
   "taskbar-apps": [12, 0.05],
   "taskbar-look": [10, 0.06],
+  "desktop-widgets": [6, 0.1],
+  "desktop-look": [10, 0.06],
+  "desktop-layout": [4, 0.11],
+  "desktop-general": [9, 0.07],
   search: [7, 0.12],
 };
 

@@ -15,6 +15,7 @@ registerHooks({
   },
 });
 
+export const isNotchWindow = true, readsWidgetData = () => true;
 export const createStore = <T>(initial: T, { persist }: { persist: string }) => makeStore(initial, { key: `notch:${persist}`, storage: localStorage });
 
 type Saved = Record<string, string>;

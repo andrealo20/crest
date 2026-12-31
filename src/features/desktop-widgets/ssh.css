@@ -1,0 +1,84 @@
+.dw-ssh {
+  --ssh-tint: color-mix(in srgb, var(--color-link) 12%, transparent);
+  height: 100%;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-rows: 24px 1fr;
+  gap: 6px;
+  position: relative;
+  color: var(--color-label);
+  background: radial-gradient(ellipse at 15% 0%, var(--ssh-tint), transparent 75%);
+}
+.dw-ssh header, .dw-ssh header button, .dw-ssh-pages, .dw-ssh-row, .dw-ssh-name > span:first-child, .dw-ssh-add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dw-ssh header { padding-inline-end: 47px; justify-content: space-between; }
+.dw-ssh header button { font-weight: 600; font-size: 14px; }
+.dw-ssh header svg, .dw-ssh-icon { color: var(--color-link); }
+.dw-ssh-pages { color: var(--color-label-2); font-size: 11px; flex-shrink: 0; }
+.dw-ssh-pages button { width: 20px; height: 20px; justify-content: center; border-radius: 50%; }
+.dw-ssh-pages button:hover { background: var(--color-fill-2); }
+.dw-ssh-list { display: grid; align-content: center; gap: 6px; min-width: 0; }
+.dw-ssh-row, .dw-ssh-add {
+  height: 44px;
+  padding-inline: 10px 12px;
+  width: 100%;
+  border-radius: 14px;
+  background: var(--color-fill-1);
+  gap: 10px;
+  font-size: 13px;
+}
+.dw-ssh-add { align-self: center; justify-content: center; color: var(--color-label-2); }
+.dw-ssh-row:hover, .dw-ssh-add:hover { background: var(--color-fill-2); }
+.dw-ssh-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  background: var(--ssh-tint);
+  border-radius: 9px;
+}
+.dw-ssh-icon::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--color-notch);
+  background: var(--color-label-3);
+  transition: background-color .16s ease;
+}
+.dw-ssh-icon[data-online="true"]::after { background: #33cc86; }
+.dw-ssh-icon[data-online="false"]::after { background: #ff655c; }
+.dw-ssh-name { position: relative; flex: 1; min-width: 0; text-align: start; }
+.dw-ssh-name b { font-weight: 560; }
+.dw-ssh-latency, .dw-ssh-target { color: var(--color-label-2); font-size: 11px; }
+.dw-ssh-name > span { transition: transform .2s ease, opacity .16s ease; }
+.dw-ssh-target {
+  position: absolute;
+  inset: 50% 0 auto;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  opacity: 0;
+}
+.dw-ssh-row:is(:hover, :focus-visible) .dw-ssh-name > span:first-child { transform: translateY(-7px); }
+.dw-ssh-row:is(:hover, :focus-visible) .dw-ssh-target { opacity: 1; transform: translateY(1px); }
+.dw-ssh-error {
+  position: absolute;
+  bottom: 8px;
+  inset-inline: 12px;
+  padding: 6px;
+  border-radius: 12px;
+  font-size: 12px;
+  text-align: center;
+  background: var(--dw-panel);
+  color: var(--dw-danger);
+}

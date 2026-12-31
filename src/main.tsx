@@ -30,6 +30,7 @@ import { startLauncher } from "./features/launcher/store";
 import { startGithub } from "./features/github/store";
 import { startLeetcode } from "./features/leetcode/store";
 import { startCalendar } from "./features/calendar/store";
+import { startDesktopWidgets } from "./features/desktop-widgets/host";
 import { startScreenTime } from "./features/screentime/store";
 import { screen, startWindowBehavior } from "./features/window/store";
 import { startTranslateSelection } from "./features/translate/selectionStart";
@@ -88,6 +89,7 @@ startBarPanels();
 startBarShare();
 startSettingsBridge();
 startSettingsNews();
+startDesktopWidgets();
 startWallpaperShow();
 
 // Send display settings (monitor, fullscreen, offset, window top, gaming) to Rust on start and on every change.

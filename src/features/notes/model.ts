@@ -107,6 +107,12 @@ export function createNote(state: NotesState, id: string, now: number): NotesSta
   if (current && isEmptyNote(current)) {
     return state.active === current.id ? state : { ...state, active: current.id };
   }
+  return openNote(state, id, now);
+}
+
+/** Each desktop instance owns a distinct note, even when the current editor is blank. */
+export function openNote(state: NotesState, id: string, now: number): NotesState {
+  if (state.notes.some((item) => item.id === id)) return state.active === id ? state : { ...state, active: id };
   if (state.notes.length >= MAX_NOTES) return state;
   const item: NoteItem = { id, title: "", body: "", createdAt: now, updatedAt: now };
   return { notes: [item, ...state.notes], active: id };

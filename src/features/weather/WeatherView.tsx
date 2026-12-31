@@ -148,7 +148,7 @@ export function WeatherView() {
                 ) : (
                   // A size container: Hours (66 px) steps aside below 226 px, what it and the seven days (152 px) need.
                   <motion.div key="forecast" className="flex min-w-0 flex-1 flex-col gap-2 [container-type:size]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: content.enter }} exit={{ opacity: 0, transition: content.exit }}>
-                    <Hours data={data} />
+                    <Hours hours={forecastHours(data)} />
                     <Week data={data} />
                   </motion.div>
                 )}
@@ -180,14 +180,15 @@ function sky(code: number, day: boolean): string {
 }
 
 /** The weather now over its sky: place, icon and temperature, what it is like, then wind, humidity, rain today and the sun. */
-function Now({ data, name, detail, auto, onChangePlace }: { data: Forecast; name: string; detail?: string; auto: boolean; onChangePlace?: () => void }) {
+export function Now({ data, name, detail, auto, onChangePlace, glass = false }: { data: Forecast; name: string; detail?: string; auto: boolean; onChangePlace?: () => void; glass?: boolean }) {
   const { icon: I, text } = describe(data.current.code, data.current.day);
   const today = data.daily[0];
   const c = data.current;
   const style = design.use();
   return (
-    <div className="flex w-[212px] shrink-0 flex-col rounded-[16px] p-3 text-white" style={{ background: sky(c.code, c.day) }}>
-      <button onClick={onChangePlace} disabled={!onChangePlace} className="flex min-w-0 items-center gap-1 self-start text-footnote font-semibold enabled:hover:opacity-80" title={placeTitle(detail, onChangePlace)}>
+    <div className="flex w-[212px] shrink-0 flex-col rounded-[16px] p-3 text-white" style={glass ? undefined : { background: sky(c.code, c.day) }}>
+      {glass && <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-80" style={{ background: sky(c.code, c.day) }} />}
+      <button onClick={onChangePlace} disabled={!onChangePlace} className="flex min-w-0 items-center gap-1 self-start text-footnote font-semibold hover:opacity-80" title={placeTitle(detail, onChangePlace)}>
         {auto ? <NavigationArrow size={11} weight="fill" /> : <MapPin size={11} weight="fill" />}
         <span className="truncate">{name}</span>
       </button>
@@ -199,12 +200,14 @@ function Now({ data, name, detail, auto, onChangePlace }: { data: Forecast; name
       {/* The saved forecast, when Open-Meteo didn't answer: says how old it is. */}
       <div className="truncate text-caption text-white/85">
         {/* A left-to-right mark before a number keeps it from turning around after Arabic text ("°9"). */}
-        {data.savedAt ? formatAgo(Date.now() - data.savedAt) : t("gefühlt {n}", { n: `${LRM}${formatTemp(c.feels)}` })}
+        {data.savedAt && !glass ? formatAgo(Date.now() - data.savedAt) : t("gefühlt {n}", { n: `${LRM}${formatTemp(c.feels)}` })}
         {today && ` · ${LRM}${formatTemp(today.min)}…${formatTemp(today.max)}`}
       </div>
-      <div className="mt-auto flex gap-1.5">
+      {glass && data.savedAt && <div className="truncate text-caption text-white/85">{formatAgo(Date.now() - data.savedAt)}</div>}
+      <div className={glass ? "desktop-weather__readings" : "mt-auto flex gap-1.5"}>
         <Chip title={t("Wind")}>
           <Wind size={12} weight="bold" />
+          {glass && <span>{t("Wind")}</span>}
           {formatWind(c.wind)}
           {/* Where the wind blows to: the arrow points away from where it comes from. */}
           {c.windDir !== undefined && <NavigationArrow size={10} weight="fill" style={{ transform: `rotate(${windArrow(c.windDir, style)}deg)` }} />}
@@ -212,12 +215,14 @@ function Now({ data, name, detail, auto, onChangePlace }: { data: Forecast; name
         {c.humidity !== undefined && (
           <Chip title={t("Luftfeuchtigkeit")}>
             <Drop size={12} weight="fill" />
+            {glass && <span>{t("Luftfeuchtigkeit")}</span>}
             {Math.round(c.humidity)} %
           </Chip>
         )}
         {today?.mm !== undefined && (
           <Chip title={t("Niederschlag")}>
             <Umbrella size={12} weight="fill" />
+            {glass && <span>{t("Niederschlag")}</span>}
             {mm(today.mm)}
           </Chip>
         )}
@@ -248,9 +253,12 @@ function Chip({ title, children }: { title: string; children: ReactNode }) {
 export const mm = (v: number) => `${new Intl.NumberFormat(locale(), { maximumFractionDigits: v >= 10 ? 0 : 1 }).format(v)} mm`;
 
 /** The next eight hours, from now: time, icon and temperature. Older saved hours are left out. */
-function Hours({ data }: { data: Forecast }) {
+export function forecastHours(data: Forecast) {
   const from = Date.now() - 60 * 60_000;
-  const hours = (data.hourly ?? []).filter((h) => hourStart(h.time, data.offset) > from).slice(0, 8);
+  return (data.hourly ?? []).filter((h) => hourStart(h.time, data.offset) > from).slice(0, 8);
+}
+
+export function Hours({ hours }: { hours: NonNullable<Forecast["hourly"]> }) {
   if (hours.length === 0) return null;
   return (
     <div className="grid shrink-0 rounded-[14px] bg-fill-1 px-1 py-1.5 [@container(max-height:225px)]:hidden" style={{ gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))` }}>
@@ -275,7 +283,7 @@ function heat(celsius: number): string {
 }
 
 /** The week: day, icon, low, a bar from the low to the high on the week's own scale, high, and the rain. The rows share their columns, so a long "Today" widens the label column for all. */
-function Week({ data }: { data: Forecast }) {
+export function Week({ data }: { data: Forecast }) {
   const lo = Math.min(...data.daily.map((d) => d.min)), hi = Math.max(...data.daily.map((d) => d.max));
   const span = Math.max(1, hi - lo);
   return (
